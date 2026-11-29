@@ -27,21 +27,24 @@ def open_fullscreen(page, base, keyboard=False, entry="/welcome"):
     return frame
 
 
+def through_fullscreen_intro(child, base):
+    continue_link = child.locator("#task-intro-continue")
+    continue_link.wait_for()
+    while continue_link.count():
+        target = continue_link.get_attribute("href")
+        # Match the destination URL because the Back guard can also emit a same-document navigation.
+        with child.expect_navigation(url=base + target):
+            continue_link.click()
+    child.locator("#first-answer-text").wait_for()
+
+
 def test_fullscreen_survives_answer_search_viewer_and_blocked_back(student_site):
     page, base, root = student_site
     frame = open_fullscreen(page, base)
     frame.locator("#id-box").select_option("1")
     frame.locator("#continue-btn").click()
-    # Use the real Frame for the existing navigation helpers.
     child = page.frames[1]
-    child.locator("#task-intro-continue").wait_for()
-    while child.locator("#task-intro-continue").count():
-        target = child.locator("#task-intro-continue").get_attribute("href")
-        # The Back guard also emits same-document navigations during a tap.
-        # Wait for the actual next route, rather than that history entry.
-        with child.expect_navigation(url=base + target):
-            child.locator("#task-intro-continue").click()
-    child.locator("#first-answer-text").wait_for()
+    through_fullscreen_intro(child, base)
     page.evaluate("document.exitFullscreen()")
     child.locator("#first-answer-text").click()
     assert until(page, lambda: page.evaluate("Boolean(document.fullscreenElement)"))

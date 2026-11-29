@@ -1,9 +1,8 @@
 """The search row: "Cerca" right after the bar, the ✕ only while there is something to clear, all centred."""
 from urllib.parse import urljoin
 
-from .progress_helpers import through_intro
 from .test_background_upload_browser import student_site  # noqa: F401 - fixture
-from .test_student_fullscreen_browser import open_fullscreen
+from .test_student_fullscreen_browser import open_fullscreen, through_fullscreen_intro
 from .test_student_navigation_browser import student_browser  # noqa: F401 - fixture
 
 ROW = """() => {
@@ -77,7 +76,7 @@ def test_search_bar_uses_the_host_viewport_in_the_fullscreen_frame(student_site)
     frame.locator("#id-box").select_option("1")
     frame.locator("#continue-btn").click()
     child = page.frames[1]
-    through_intro(child)
+    through_fullscreen_intro(child, base)
     child.fill("#first-answer-text", "Laika")
     child.get_by_role("radio", name="Abbastanza giusta", exact=True).check()
     child.get_by_role("button", name="Conferma", exact=True).click()
