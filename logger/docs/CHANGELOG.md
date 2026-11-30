@@ -65,6 +65,44 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests
+
+The final answer dialog opens in the upper part of the screen on touch tablets in landscape. The answer area can scroll with **Invia risposta e termina** and **Continua a cercare** visible above the keyboard. The browser test starts from **Inizia**, opens the dialog from the search results in the fullscreen frame, and taps both actions with a simulated overlay covering the bottom 45% of the viewport. A physical tablet retest is pending.
+
+## 2026-11-30 — Keep landscape tablet search above an overlay keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
+
+Landscape touch tablets start with the search bar higher in the panel so the field and **Cerca** stay visible when the keyboard covers the lower part of the screen. The browser test starts from **Inizia** and submits a search inside the fullscreen frame with a simulated overlay covering the bottom 45% of the viewport. A physical tablet retest is pending.
+
+## 2026-11-27 — Keep the search bar visible above the tablet keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
+
+**Files**
+
+- `logger/search-app/static/interface.js` and `logger/search-app/static/main.css` — adjust the search form to the visible viewport.
+- `logger/search-app/templates/layout.html` — refresh the JavaScript and stylesheet URLs.
+- `logger/search-app/tests/test_search_bar_browser.py` and `logger/search-app/tests/test_student_navigation_browser.py` — verify opening and closing the simulated keyboard.
+- `logger/docs/research_dashboard.md` — describe how the search bar behaves on tablets.
+
+**What changed for the participant**
+
+Students can see the typed query and the **Cerca** button above the on-screen keyboard. The bar returns to its original position when the keyboard closes.
+
+**How it works**
+
+`interface.js` tracks the visual viewport while the search field is focused. In the fullscreen session frame, it uses the viewport of the page that contains the frame. When the available space becomes too small for the form, the stylesheet moves it above the keyboard.
+
+**If something looks wrong after this, check**
+
+- The keyboard covers the form → check the visual viewport height and the search form position in `interface.js`.
+
+**Verified**
+
+Browser regression tests simulate the keyboard opening and closing on the search page directly and in the fullscreen session frame reached from **Inizia**. Verification on a physical iPad with Safari is pending.
 ## 2026-11-26 — Wait and try again by itself when the server is busy before the recap
 
 **Commit:** pending · **Type:** fix · **Area:** task-flow, styling, tests
