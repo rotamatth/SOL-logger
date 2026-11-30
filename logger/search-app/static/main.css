@@ -1346,6 +1346,13 @@ textarea:focus {
   }
 }
 
+/* Leave room for a keyboard that overlays a landscape tablet's viewport. */
+@media (hover: none) and (pointer: coarse) and (min-width: 641px) and (orientation: landscape) {
+  .home-search-center {
+    margin-top: clamp(12px, 4vh, 32px);
+  }
+}
+
 /* Touch-device compact modal: shrink content so the iOS keyboard doesn't
    cover the action buttons. Activates on iPad/iPhone/Android tablets. */
 @media (hover: none) and (pointer: coarse) {

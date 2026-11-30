@@ -65,6 +65,12 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2026-11-30 — Keep landscape tablet search above an overlay keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
+
+Landscape touch tablets start with the search bar higher in the panel so the field and **Cerca** stay visible when the keyboard covers the lower part of the screen. The browser test starts from **Inizia** and submits a search inside the fullscreen frame with a simulated overlay covering the bottom 45% of the viewport. A physical tablet retest is pending.
+
 ## 2026-11-27 — Keep the search bar visible above the tablet keyboard
 
 **Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
