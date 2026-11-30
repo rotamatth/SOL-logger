@@ -1351,6 +1351,51 @@ textarea:focus {
   .home-search-center {
     margin-top: clamp(12px, 4vh, 32px);
   }
+
+  #feedbackModal {
+    align-items: flex-start;
+    padding-top: 12px;
+  }
+
+  #feedbackModal .modal-content-box {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: calc(55vh - 24px);
+    max-height: calc(55dvh - 24px);
+    overflow: hidden;
+    padding-block: 12px;
+  }
+
+  #feedbackModal .close,
+  #feedback-title {
+    grid-area: 1 / 1;
+  }
+
+  #feedbackModal .close {
+    justify-self: end;
+    align-self: start;
+    z-index: 1;
+  }
+
+  #feedbackModal #feedback-title {
+    align-self: center;
+    margin: 0;
+    padding-inline: 44px;
+  }
+
+  #feedbackModal #feedback {
+    overflow-y: auto;
+    margin-inline: -6px;
+    padding: 6px;
+  }
+
+  #feedbackModal #textarea_feedback {
+    margin-top: 0;
+  }
+
+  #feedbackModal .feedback-actions {
+    margin-top: 8px;
+  }
 }
 
 /* Touch-device compact modal: shrink content so the iOS keyboard doesn't

@@ -1,7 +1,9 @@
 """The search row: "Cerca" right after the bar, the ✕ only while there is something to clear, all centred."""
 from urllib.parse import urljoin
 
-from .test_background_upload_browser import student_site  # noqa: F401 - fixture
+import pytest
+
+from .test_background_upload_browser import search, student_site  # noqa: F401 - fixture
 from .test_student_fullscreen_browser import open_fullscreen, through_fullscreen_intro
 from .test_student_navigation_browser import student_browser  # noqa: F401 - fixture
 
@@ -121,28 +123,60 @@ def test_search_bar_uses_the_host_viewport_in_the_fullscreen_frame(student_site)
     }""", arg=original_top, timeout=5000)
 
 
-def test_landscape_tablet_search_stays_above_an_overlaid_keyboard(student_site):
+@pytest.fixture
+def landscape_tablet_search(student_site):
     page, base, _ = student_site
     with page.context.browser.new_context(
         has_touch=True, is_mobile=True, viewport={"width": 1024, "height": 600}
     ) as tablet:
         tablet.route("https://**", lambda route: route.fulfill(status=200, body="Synthetic external page"))
         page = tablet.new_page()
-        child = open_search_in_fullscreen(page, base)
-        field = child.locator("#search-box")
-        field.tap()
-        field.fill("fasi della luna")
+        yield page, open_search_in_fullscreen(page, base)
 
-        # The keyboard covers the lower 45% of the screen without resizing either viewport.
-        keyboard_top = page.evaluate("""() => {
-            const keyboard = document.createElement('div');
-            keyboard.style.cssText = 'position:fixed; inset:55% 0 0; z-index:1';
-            document.body.append(keyboard);
-            return keyboard.getBoundingClientRect().top;
-        }""")
-        button = child.locator("#submit-box")
-        for control in (field, button):
-            box = control.bounding_box()
-            assert box["y"] + box["height"] <= keyboard_top - 12
-        button.tap()
-        child.locator("article.content-section").first.wait_for()
+
+def overlay_tablet_keyboard(page):
+    # Cover the lower 45% of the screen without resizing either viewport.
+    return page.evaluate("""() => {
+        const keyboard = document.createElement('div');
+        keyboard.style.cssText = 'position:fixed; inset:55% 0 0; z-index:1';
+        document.body.append(keyboard);
+        return keyboard.getBoundingClientRect().top;
+    }""")
+
+
+def test_landscape_tablet_search_stays_above_an_overlaid_keyboard(landscape_tablet_search):
+    page, child = landscape_tablet_search
+    field = child.locator("#search-box")
+    field.tap()
+    field.fill("fasi della luna")
+    keyboard_top = overlay_tablet_keyboard(page)
+    button = child.locator("#submit-box")
+    for control in (field, button):
+        box = control.bounding_box()
+        assert box["y"] + box["height"] <= keyboard_top - 12
+    button.tap()
+    child.locator("article.content-section").first.wait_for()
+
+
+def test_landscape_tablet_final_answer_actions_stay_above_an_overlaid_keyboard(landscape_tablet_search):
+    page, child = landscape_tablet_search
+    search(child, "vulcani")
+    opener = child.locator("#end-task-btn")
+    opener.tap()
+    answer = child.locator("#textarea_feedback")
+    answer.fill("I vulcani possono espellere lava e cenere.")
+    keyboard_top = overlay_tablet_keyboard(page)
+
+    send = child.get_by_role("button", name="Invia risposta e termina")
+    keep_searching = child.get_by_role("button", name="Continua a cercare")
+    for action in (send, keep_searching):
+        box = action.bounding_box()
+        assert box["height"] >= 44
+        assert box["y"] + box["height"] <= keyboard_top - 12
+
+    keep_searching.tap()
+    assert child.locator("#feedbackModal").is_hidden()
+    opener.tap()
+    assert answer.input_value() == "I vulcani possono espellere lava e cenere."
+    send.tap()
+    child.locator("#endTaskModal").wait_for()
