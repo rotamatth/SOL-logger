@@ -69,9 +69,7 @@ def test_search_bar_stays_above_the_tablet_keyboard(student_browser):
     )
 
 
-def test_search_bar_uses_the_host_viewport_in_the_fullscreen_frame(student_site):
-    page, base, _ = student_site
-    page.set_viewport_size({"width": 1024, "height": 768})
+def open_search_in_fullscreen(page, base):
     frame = open_fullscreen(page, base)
     frame.locator("#id-box").select_option("1")
     frame.locator("#continue-btn").click()
@@ -84,7 +82,13 @@ def test_search_bar_uses_the_host_viewport_in_the_fullscreen_frame(student_site)
     child.wait_for_url("**/search*")
     child.wait_for_load_state("load")
     child.evaluate("document.fonts.ready.then(() => true)")
+    return child
 
+
+def test_search_bar_uses_the_host_viewport_in_the_fullscreen_frame(student_site):
+    page, base, _ = student_site
+    page.set_viewport_size({"width": 1024, "height": 768})
+    child = open_search_in_fullscreen(page, base)
     field = child.locator("#search-box")
     field.fill("fasi della luna")
     bar = child.locator("#search-bar")
@@ -115,3 +119,30 @@ def test_search_bar_uses_the_host_viewport_in_the_fullscreen_frame(student_site)
         const barTop = document.querySelector('#search-bar').getBoundingClientRect().top;
         return Math.abs(frameTop + barTop - top) < 1;
     }""", arg=original_top, timeout=5000)
+
+
+def test_landscape_tablet_search_stays_above_an_overlaid_keyboard(student_site):
+    page, base, _ = student_site
+    with page.context.browser.new_context(
+        has_touch=True, is_mobile=True, viewport={"width": 1024, "height": 600}
+    ) as tablet:
+        tablet.route("https://**", lambda route: route.fulfill(status=200, body="Synthetic external page"))
+        page = tablet.new_page()
+        child = open_search_in_fullscreen(page, base)
+        field = child.locator("#search-box")
+        field.tap()
+        field.fill("fasi della luna")
+
+        # The keyboard covers the lower 45% of the screen without resizing either viewport.
+        keyboard_top = page.evaluate("""() => {
+            const keyboard = document.createElement('div');
+            keyboard.style.cssText = 'position:fixed; inset:55% 0 0; z-index:1';
+            document.body.append(keyboard);
+            return keyboard.getBoundingClientRect().top;
+        }""")
+        button = child.locator("#submit-box")
+        for control in (field, button):
+            box = control.bounding_box()
+            assert box["y"] + box["height"] <= keyboard_top - 12
+        button.tap()
+        child.locator("article.content-section").first.wait_for()
