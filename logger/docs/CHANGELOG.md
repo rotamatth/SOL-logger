@@ -65,6 +65,68 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests
+
+The final answer dialog opens in the upper part of the screen on touch tablets in landscape. The answer area can scroll with **Invia risposta e termina** and **Continua a cercare** visible above the keyboard. The browser test starts from **Inizia**, opens the dialog from the search results in the fullscreen frame, and taps both actions with a simulated overlay covering the bottom 45% of the viewport. A physical tablet retest is pending.
+
+## 2026-11-30 — Keep landscape tablet search above an overlay keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
+
+Landscape touch tablets start with the search bar higher in the panel so the field and **Cerca** stay visible when the keyboard covers the lower part of the screen. The browser test starts from **Inizia** and submits a search inside the fullscreen frame with a simulated overlay covering the bottom 45% of the viewport. A physical tablet retest is pending.
+
+## 2026-11-27 — Keep the search bar visible above the tablet keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
+
+**Files**
+
+- `logger/search-app/static/interface.js` and `logger/search-app/static/main.css` — adjust the search form to the visible viewport.
+- `logger/search-app/templates/layout.html` — refresh the JavaScript and stylesheet URLs.
+- `logger/search-app/tests/test_search_bar_browser.py` and `logger/search-app/tests/test_student_navigation_browser.py` — verify opening and closing the simulated keyboard.
+- `logger/docs/research_dashboard.md` — describe how the search bar behaves on tablets.
+
+**What changed for the participant**
+
+Students can see the typed query and the **Cerca** button above the on-screen keyboard. The bar returns to its original position when the keyboard closes.
+
+**How it works**
+
+`interface.js` tracks the visual viewport while the search field is focused. In the fullscreen session frame, it uses the viewport of the page that contains the frame. When the available space becomes too small for the form, the stylesheet moves it above the keyboard.
+
+**If something looks wrong after this, check**
+
+- The keyboard covers the form → check the visual viewport height and the search form position in `interface.js`.
+
+**Verified**
+
+Browser regression tests simulate the keyboard opening and closing on the search page directly and in the fullscreen session frame reached from **Inizia**. Verification on a physical iPad with Safari is pending.
+## 2026-11-26 — Wait and try again by itself when the server is busy before the recap
+
+**Commit:** pending · **Type:** fix · **Area:** task-flow, styling, tests
+
+**Files**
+- `logger/search-app/student_progress.py` — `unavailable()`: on a page load (the recap opening, the step after a question's review) the new "Un momento…" page with the same page as its retry; on a start that could not be admitted, the same page without the automatic retry, back to the ID page
+- `logger/search-app/templates/busy.html`, `static/busy-retry.js` — new: "Un momento… Le tue risposte sono salvate", a Riprova button, and a reload by itself after 3 s, then 5 s, then every 10 s; from the fourth try in a row "Se questa pagina resta, chiama un adulto"
+- `logger/search-app/static/main.css`, `templates/layout.html` — the line asking for an adult; the stylesheet reloaded (`child-pages-4`)
+- `logger/search-app/tests/test_busy_retry.py` (new), `test_child_pages_browser.py` — the recap, the review step and the start on the server; the automatic retry in Chromium
+
+**What changed for the participant**
+Before: when the server was busy for a moment as the recap opened, the group got "Salvataggio non disponibile — Riprova o chiedi al ricercatore" with a "Torna alla ricerca" button, although every answer was saved. Now: "Un momento… Le tue risposte sono salvate", and the recap opens by itself a few seconds later; Riprova does it at once.
+
+**How it works**
+The recap first records the end of the session in the logs. Under 20 groups at once (rehearsal of 26 November, 2 runs out of 4) that record can wait longer than the log store's 2-second lock: nothing is lost, the event stays queued, and the next load of the page records it once. The page now makes that next load itself. Only page loads are retried by themselves; a form is never sent again without a tap.
+
+**If something looks wrong after this, check**
+- A tablet that keeps showing "Un momento…" with the line for an adult → the server cannot record at all: the server log and `/health/ready`.
+
+**Left alone**
+The recap's own messages inside the page, the "Sì, termina" window and its Riprova, the ID page's "Non si può ancora iniziare" after a practice, every other error page.
+
+**Verified**
+3 server tests and 1 browser test, all failing without the change. Full suite: all passed except 4 children's browser tests that failed only with the CDN's `reading 'fn'` error on this Mac.
 ## 2026-11-26 — Stop turning the class red for the draft refused just after Conferma
 
 **Commit:** pending · **Type:** fix · **Area:** dashboard, logging, tests
