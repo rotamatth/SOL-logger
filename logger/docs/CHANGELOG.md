@@ -65,6 +65,12 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
+
+**Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests
+
+The final answer dialog opens in the upper part of the screen on touch tablets in landscape. The answer area can scroll with **Invia risposta e termina** and **Continua a cercare** visible above the keyboard. The browser test starts from **Inizia**, opens the dialog from the search results in the fullscreen frame, and taps both actions with a simulated overlay covering the bottom 45% of the viewport. A physical tablet retest is pending.
+
 ## 2026-11-30 — Keep landscape tablet search above an overlay keyboard
 
 **Commit:** pending · **Type:** fix · **Area:** search-bar, styling, tests
