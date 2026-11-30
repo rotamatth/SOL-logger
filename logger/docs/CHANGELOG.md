@@ -127,6 +127,295 @@ The recap's own messages inside the page, the "Sì, termina" window and its Ripr
 
 **Verified**
 3 server tests and 1 browser test, all failing without the change. Full suite: all passed except 4 children's browser tests that failed only with the CDN's `reading 'fn'` error on this Mac.
+## 2026-11-26 — Stop turning the class red for the draft refused just after Conferma
+
+**Commit:** pending · **Type:** fix · **Area:** dashboard, logging, tests
+
+**Files**
+- `logger/search-app/research_dashboard/monitoring.py` — a 409 on a draft (`first_answer_draft`, `final_answer_draft`, `recap_draft`) is no longer a failed save; 5xx on a draft, and any refusal of an answer itself, still are
+- `logger/search-app/static/first-answer.js`, `final-answer-draft.js` — a draft refused as stale (409) is not reported to the map; the child's own message is unchanged
+- `logger/search-app/templates/first_answer.html`, `layout.html` — the two scripts reloaded (`monitor-2`)
+- `logger/search-app/tests/test_classroom_monitor.py`, `test_connection_watch_browser.py` — the case found in the rehearsal, on the server and in the browser
+
+**What changed for the participant**
+No change for children. In the live map, a tablet no longer turns red with "Salvataggio non confermato" after every first answer.
+
+**How it works**
+The first answer's autosave often lands just after Conferma; the server refuses it (409) because the answer has moved on, which loses nothing. In the rehearsal of 26 November, with 20 groups, 36 such refusals turned almost the whole class red for about a minute while every answer was saved.
+
+**If something looks wrong after this, check**
+- A real failed save not shown → a 5xx on any save, or a 409 on a submitted answer or the recap, still shows red; the reason is in the tablet's details.
+
+**Left alone**
+The drafts' own behaviour and messages on the tablet; the end of a question, the recap's save and their reports.
+
+**Verified**
+The two new tests fail without the change and pass with it; the monitor, signal and map tests pass. Rehearsal rerun with the production image, see the notes.
+
+## 2026-11-26 — Keep a turned door's word upright and show the selected piece in blue only
+
+**Commit:** pending · **Type:** fix · **Area:** dashboard, styling
+
+**Files**
+- `logger/search-app/research_dashboard/static/room-drawing.js` — a landmark's word (door, board, teacher's desk, window) turns the right way up when its piece is turned past a quarter turn
+- `logger/search-app/research_dashboard/static/rooms.css` — no orange focus outline on a piece: the selected piece is the focused one, shown by its blue outline and handle
+- `logger/search-app/research_dashboard/templates/research/rooms.html`, `session_live.html` — the drawing's files reloaded (`rooms-2`)
+
+**What changed for the participant**
+No change for children. A door on the far wall reads "PORTA", not upside down; a selected desk is outlined in blue only.
+
+**How it works**
+The word gets a half turn of its own when the piece's angle is between 90° and 270°.
+
+**If something looks wrong after this, check**
+- A word upside down → the piece's rotation in the Rooms page's panel.
+
+**Left alone**
+The pieces' geometry and everything else on both pages.
+
+**Verified**
+The 18 map and Rooms page browser tests pass; checked on the demo class.
+
+## 2026-11-26 — Explain the Rooms page and the map's new layout
+
+**Commit:** pending · **Type:** content · **Area:** docs
+
+**Files**
+- `logger/docs/research_dashboard.md` — "Classroom map": the slim bar and banner; the Rooms page (size in metres, pieces, moving, lining up, turning, tablets per desk, keyboard, saving); a session's copy and "Use the new version"; placing IDs by tap, drag, Move and Take off the desk; colours with the desk tinted; `rooms.sqlite3` only
+- `logger/docs/production_readiness.md` — `room-images/` gone from the operational files
+- `logger/search-app/research_dashboard/guide_i18n.py` — the guide's live view step: the banner, the Rooms page, the + spots
+
+**What changed for the participant**
+No change for children. The documentation and the guide describe the redesigned map.
+
+**How it works**
+Documentation only.
+
+**If something looks wrong after this, check**
+- The docs and the app disagree on a size or a step → `rooms.py` (sizes) and `room-editor.js` (10 cm, 15°).
+
+**Left alone**
+The guide's pictures (the live view still opens on the list until a session has a room); the timing and limits sections.
+
+**Verified**
+The guide's tests pass; no tracked file still mentions the first version's floor plans or canvas.
+
+## 2026-11-26 — Show the class on its room drawn to scale, with the tablets that need an adult above it
+
+**Commit:** pending · **Type:** feature · **Area:** dashboard, styling, tests
+
+**Files**
+- `logger/search-app/research_dashboard/map_views.py` — the session's copy of a room (`classroom.json`), choosing a room or bringing its newer version in, placing one ID on a spot or off the map (a spot taken meanwhile gets 409 and the current map); `health.json` unchanged
+- `logger/search-app/research_dashboard/templates/research/session_live.html`, `session_live_map.html` — one slim bar (Map / List, the room, whether monitoring is live, sound, a link to the Rooms page); the problems banner above the map; the room; the "room changed" notice; the picker for an empty spot; the IDs not placed under the map; the details beside it
+- `logger/search-app/research_dashboard/static/live-map.js` — rewritten: the room drawn by `room-drawing.js`, each ID upright on its desk's spot with a ring, a badge and its words for screen readers, the desk tinted when its tablet needs an adult; tap a tablet for its details, tap an empty spot to choose its ID, drag an ID from the strip onto a spot, "Move" and "Take off the desk" in the details; health polling, the not-current states, the list's chips and sound as before
+- `logger/search-app/research_dashboard/static/live-map.css` — rewritten: the bar, the banner, the room, circles and spots, the strip, the picker, the details; the four counters become one line in the map
+- `logger/search-app/research_dashboard/live_map_i18n.py`, `live_views.py` — the new copy in English and Italian; the room's sizes and words passed to the page
+- `logger/search-app/research_dashboard/__init__.py`, `dashboard.py`, `security.py` — the map uses the new rooms; the first version's endpoints and the floor plan's upload limit removed (`security.py` is as before #53)
+- `logger/search-app/research_dashboard/room_maps.py`, `tests/test_room_maps.py` — removed: tables in canvas pixels, the floor-plan pictures and `room-images/`
+- `logger/search-app/tests/test_live_classroom.py` (new), `test_live_map_browser.py` — the endpoints and the health feed; the map in Chromium
+
+**What changed for the participant**
+No change for children. Researchers see the classroom as it is: the room to scale, each ID on its desk, the tablets to check in a banner above, details beside the map. Rooms are drawn on the Rooms page; the live view only chooses one and places the IDs.
+
+**How it works**
+A session still works on a copy of its room. Placing an ID changes only that ID, so two researchers placing IDs at once do not undo each other. The room's shape changes on the Rooms page, and a session shows "The room ... was changed" until someone brings the new version in, keeping the IDs whose desk still exists. A tap on a tablet never moves it: moving is "Move" in its details, or a drag from the strip for an ID not placed yet.
+
+**If something looks wrong after this, check**
+- "Someone else put an ID on that spot" → another dashboard placed an ID there first; the map shows it.
+- A map that does not match the Rooms page → the session's copy is older: use the notice above the map.
+- Circles faded with "Monitoring unavailable" → `health.json` is failing, as before.
+
+**Left alone**
+Monitoring (the tablets' signal, `monitor.sqlite3`, timings, reasons), the List view and its rows, the Rooms page.
+
+**Verified**
+6 endpoint tests and 12 browser tests (the list first without a room, choosing one; every colour with its icon, words and desk; the banner opening details and history; the list's chips; placing by tap, moving, taking off; a drag from the strip; a spot taken meanwhile; a changed room brought in; the feed failing; signed out; sound; a phone's width). Full suite: 1428 passed; the 3 children's browser tests that failed did so with the CDN's `reading 'fn'` error, unrelated. Tried by hand on a demo class with ten simulated tablets.
+
+## 2026-11-26 — Draw classrooms to scale on a new Rooms page
+
+**Commit:** pending · **Type:** feature · **Area:** dashboard, styling, tests
+
+**Files**
+- `logger/search-app/research_dashboard/rooms_views.py` — new: the Rooms page (`/dashboard/classrooms`) and its JSON (list, one room, create, change, delete; changes carry their revision, a stale one gets 409 with the current room)
+- `logger/search-app/research_dashboard/templates/research/rooms.html` — new: saved rooms, the pieces to add, the name and size, undo/redo/save, the room, the selected piece's panel
+- `logger/search-app/research_dashboard/static/room-drawing.js` — new: draws a room to scale in an SVG in centimetres (walls, 50 cm squares, metre marks, desks, islands, landmarks, tablet spots, desk names); the live map will use it too
+- `logger/search-app/research_dashboard/static/room-editor.js` — new: add by click or by dragging from the palette, move (10 cm steps, lining up with nearby pieces, Alt for free), turn with the round handle (15° steps, Shift for any angle), arrow keys, R / Shift+R, duplicate, remove, tablets per desk 1/2, desks per island 2/4, undo/redo, explicit save, a question before leaving unsaved changes
+- `logger/search-app/research_dashboard/static/rooms.css` — new: the drawing's look (shared with the live map later) and the page's layout
+- `logger/search-app/research_dashboard/rooms_i18n.py` (new), `i18n.py` — English and Italian copy
+- `logger/search-app/research_dashboard/rooms.py` — the 10 cm step and the default 8 × 6 m size, given to the page from one place
+- `logger/search-app/research_dashboard/__init__.py`, `dashboard.py`, `templates/research/base.html` — the store and the routes registered, their JSON errors, and "Rooms" in the menu between Sessions and Data and history
+- `logger/search-app/tests/test_rooms.py`, `test_room_editor_browser.py` (new), `test_dashboard_feedback.py` — the endpoints; the editor in Chromium; the menu now has three sections
+
+**What changed for the participant**
+No change for children. Researchers get a "Rooms" page to draw each classroom once, in metres, and reuse it. The live view does not use it yet.
+
+**How it works**
+Every size comes from `rooms.py` and reaches the scripts as data, so the drawing and the server's checks agree. Nothing is sent until "Save the room"; the save carries the revision it started from.
+
+**If something looks wrong after this, check**
+- A save that says someone else saved → another dashboard saved that room first; their version is on screen.
+- Pieces that do not move where expected → the 10 cm step and the lining up (hold Alt to move freely).
+
+**Left alone**
+The live view and its first-version map, `room_maps.py`, monitoring.
+
+**Verified**
+21 store and endpoint tests and 6 browser tests (a first room drawn, named and saved; lining up and turning by handle and keyboard; undo and redo; a drop from the palette; a save after someone else's; leaving with unsaved changes). Full suite: 1446 passed; the 3 full-screen browser tests that failed did so with the CDN's `reading 'fn'` error, unrelated.
+
+## 2026-11-26 — Store classrooms drawn to scale: double desks, islands, landmarks and tablet spots
+
+**Commit:** pending · **Type:** feature · **Area:** dashboard, data, tests
+
+**Files**
+- `logger/search-app/research_dashboard/rooms.py` — new: rooms in centimetres (width, depth, double desks, islands of 2 or 4 desks, teacher's desk, board, doors, windows), one or two tablet spots per desk, revisions; each session's copy with the spot of each ID, brought up to date from its room only on request, keeping the IDs whose spot still exists; one ID placed or removed at a time
+- `logger/search-app/tests/test_rooms.py` — new
+
+**What changed for the participant**
+No visible change yet: nothing uses the new store. It is the first step of the classroom map's redesign (the Rooms page and the new map follow).
+
+**How it works**
+Sizes are fixed per kind (a double desk is 130 × 50 cm) and spots are named piece.desk.seat, so an ID keeps its desk when the room is edited around it. Rooms and sessions' copies live in `rooms.sqlite3` in new tables (`room_plans`, `session_rooms`), next to the first version's, which stay untouched until the map moves over.
+
+**If something looks wrong after this, check**
+- Nothing should: the module is not wired in yet.
+
+**Left alone**
+The first version's `room_maps.py`, its endpoints and the live map; monitoring.
+
+**Verified**
+18 new tests: validation, listing, revisions and conflicts, placing and moving IDs, a spot taken meanwhile, a room edited later and brought in, a deleted room.
+
+## 2026-11-26 — Explain the classroom map: rooms, placing IDs, colours, timing, sound and what it cannot know
+
+**Commit:** pending · **Type:** content · **Area:** docs
+
+**Files**
+- `logger/docs/research_dashboard.md` — "Classroom map": rooms and their copies, editing, colours and reasons, the summary and details, timing and its constants, the limits (hidden pages, Wi-Fi versus VPN, the map's own feed), sound, the lifecycle, the files, and the checks to make on the classroom tablets
+- `logger/docs/production_readiness.md` — the live view's operational files in `research-state`, in the same backup
+- `logger/search-app/research_dashboard/guide_i18n.py` — the guide's live view step mentions the map, rooms and sound
+
+**What changed for the participant**
+No change for children. Researchers can read how the map works in the guide and the documentation.
+
+**How it works**
+Documentation only.
+
+**If something looks wrong after this, check**
+- The docs and the app disagree on a timing → the constants named in "Classroom map".
+
+**Left alone**
+Everything else in the guide; its pictures (the live view opens on the list until a session has a layout).
+
+**Verified**
+The guide's tests pass. The deploy's backup tool, run on a state folder with `monitor.sqlite3`, `rooms.sqlite3` and `room-images/`, created and verified the backup.
+
+## 2026-11-26 — Show the class as a map in the live view: tables, one circle per tablet, and what needs an adult
+
+**Commit:** pending · **Type:** feature · **Area:** dashboard, styling, tests
+
+**Files**
+- `logger/search-app/research_dashboard/templates/research/session_live.html`, `session_live_map.html` (new), `session_live_row.html` — a Map / List switch; the map's toolbar, problem summary, canvas, tray and details panel; a state chip on each list row
+- `logger/search-app/research_dashboard/static/live-map.js`, `live-map.css` — new: the map drawn from `map.json`, editing (tables added, moved, resized, rotated, duplicated, removed; IDs dragged onto tables, anywhere, or back to the tray; arrow keys and a "Place on" menu as alternatives), explicit saves with their revision, rooms (start from a copy, save as new, update), the floor plan; `health.json` every 2 seconds, timed from its start and given up after 2; colours with a ring, an icon and a reason; a gentle pulse, steady with reduced motion; the whole map marked not current when the feed fails or the researcher is signed out; sound off until switched on, once per new problem
+- `logger/search-app/research_dashboard/live_map_i18n.py` (new), `i18n.py`, `live_views.py` — English and Italian copy; the script's words passed as data (no inline script)
+- `logger/search-app/tests/test_live_map_browser.py` — new
+
+**What changed for the participant**
+No change for children. Researchers see the class as a classroom: a large ID per tablet, grey (not connected yet), green, amber (late signal, SOL page hidden, out of full screen, search not back, two tablets with one ID) or red (no contact, search refused, save not confirmed), a count of tablets needing attention, and a click for details and recent history. The list stays, with the same state next to each ID.
+
+**How it works**
+The layout and the health come from two separate requests: polling repaints the circles only, so a drag or an unsaved arrangement is never overwritten, and others' saves are fetched every 15 seconds only while nothing is being edited. The list opens first until the session has a layout, then the map, unless the researcher chose otherwise in this browser. IDs outside the roster that register appear by themselves. Details read progress from the list's own rows, so the panel invents no run before one exists.
+
+**If something looks wrong after this, check**
+- Circles all faded with "Monitoring unavailable" → `health.json` is failing (network, server, or `monitor.sqlite3`).
+- A save that says someone else saved → another dashboard saved the map; their version is shown.
+- No beep → sound is off by default; the browser needs a click on "Sound alerts" to allow audio.
+
+**Left alone**
+The list's own polling and rows, the totals and question figures, participant links, the children's pages.
+
+**Verified**
+The new browser tests: the list first without a layout, every state with its ring, icon and reason, the summary ordered by severity, details and history opened from the summary and kept through polling, the list's chips, dragging an ID onto a table and saving, a conflicting save, the health feed failing and recovering, signing out, sound once per new problem and never per poll, and a phone width without sideways scrolling. Not yet on the researcher's own device during a class.
+
+## 2026-11-26 — Keep classroom layouts for the map, and each tablet's health a request away
+
+**Commit:** pending · **Type:** feature · **Area:** dashboard, data, tests
+
+**Files**
+- `logger/search-app/research_dashboard/room_maps.py` — new: `rooms.sqlite3` and `room-images/` in the research state folder; named rooms (tables and an optional floor plan, never IDs), each session's own map (a copy of a room plus where each ID sits), revisions, validation on a fixed 1000 × 700 canvas, floor plans checked by their content (PNG, JPEG or WebP, at most 8 MB and 25 megapixels)
+- `logger/search-app/research_dashboard/map_views.py` — new: `GET /dashboard/sessions/<id>/map.json`, `POST …/map`, `POST …/map/room` (start from a room's copy), `POST …/map/image`, `POST /dashboard/rooms` and `/dashboard/rooms/<id>` (explicitly save a session's geometry as a room), `GET /dashboard/room-images/<name>`, and `GET …/health.json`, light enough for every two seconds
+- `logger/search-app/research_dashboard/__init__.py`, `dashboard.py`, `security.py` — the routes, their JSON errors, and a 9 MB limit for the floor plan's form only
+- `logger/search-app/tests/test_room_maps.py` — new
+
+**What changed for the participant**
+No change for children. Researchers' map data has a place to live (the next commit shows the map).
+
+**How it works**
+Every change is a POST with the CSRF token and the revision it was based on; a stale one gets 409 and the current version back. A session's map starts as a copy of a room with no ID placed, so another class's IDs never come along, and a session changes a room only through the explicit "save as room" or "update room". Placing an ID is a display choice, never an admission rule. The health feed reads the settings' roster and `monitor.sqlite3`, nothing else; when that database cannot be read it says monitoring is unavailable rather than reporting every tablet as lost.
+
+**If something looks wrong after this, check**
+- A map that will not save → its revision (409: someone else saved) or `invalid_map` (a table outside the canvas, an ID placed on a missing table).
+- A floor plan refused → `invalid_image`: not a real PNG, JPEG or WebP, or too large.
+
+**Left alone**
+The live view's existing JSON and page, the logs, the study's settings and enrollment, admission.
+
+**Verified**
+The new tests: exact string IDs, a bad map refused whole, revisions, a room copied without IDs and left alone by the session, explicit room updates with their own revision, two named rooms, real and fake pictures, the routes' authentication, CSRF, 409s, the served image's headers, the health feed and its unavailable case, and reads that write nothing. All server tests pass.
+
+## 2026-11-26 — Report every two seconds what the classroom map needs, saves the tablet could not confirm included
+
+**Commit:** pending · **Type:** feature · **Area:** logging, session, tests
+
+**Files**
+- `logger/search-app/static/connection-watch.js` — a report every 2 seconds instead of a signal every 15: page, visibility, full screen (capable and on, or unknown), a search not back yet, saves not confirmed, the last confirmed save; changes sent at once; one report at a time, given up after 2 seconds, timed from its start; an order that never goes back across pages; the children's notice after 10 seconds without an answer instead of two missed signals
+- `logger/search-app/static/first-answer.js`, `final-answer-draft.js`, `recap.js` — a `sol:save` event when a save is confirmed or not, with the reason (network, conflict, server, unconfirmed)
+- `logger/search-app/templates/*.html` — the four scripts at version `monitor-1`, so tablets load them again
+- `logger/search-app/tests/test_connection_watch_browser.py` — the notice after ten seconds; the report's content and order; a refused draft reported until a save goes through
+- `logger/docs/research_dashboard.md` — the 2-second signal and the 10-second notice
+
+**What changed for the participant**
+The "Il collegamento non funziona" notice now appears when the server has been silent for 10 seconds (it was 15 to 30), and goes away as before. Nothing else changes on screen.
+
+**How it works**
+Only the inner page reports; the full-screen host does not load the script, so one tablet sends one report at a time. Full screen is read from the host's document when the page lives in its frame. A refused save stays in this tab's storage until the matching success, so it survives a page change. The report carries no answer, query or other app's name.
+
+**If something looks wrong after this, check**
+- The notice too eager or too slow → `NOTICE_AFTER_MS`.
+- Too many requests on the server → `BEAT_MS` here and `BEAT_SECONDS` in `monitor.py` go together.
+
+**Left alone**
+The logs and their uploads, the logged connection and page events, the service worker, the answers' retry buttons and messages.
+
+**Verified**
+The connection watch tests in Chromium (seven), the first-answer and child-page browser tests. 1383 of 1386 tests pass; the other three are fullscreen browser tests failing on and off with the CDN "reading 'fn'" error, a different variant each run. Not yet on the classroom tablets in Brave over the VPN.
+
+## 2026-11-26 — Register each tablet for the classroom map, from its ID to its reset
+
+**Commit:** pending · **Type:** feature · **Area:** session, logging, dashboard, tests
+
+**Files**
+- `logger/search-app/research_dashboard/monitor.py` — new: `monitor.sqlite3` in the research state folder; registrations per study session and participant ID, each tablet's latest report, search and save incidents, a bounded history, and how a tablet's colour and reasons are worked out from the server's clock
+- `logger/search-app/research_dashboard/monitoring.py` — new: the children's side; the `sol_monitor` cookie, registering at the ID, retiring at the reset, and the server-seen save failures (`SAVE_ENDPOINTS`)
+- `logger/search-app/research_dashboard/__init__.py` — the monitor next to the presence store
+- `logger/search-app/search_app.py` — `MONITORING`; `/presenza` passes the report on; the ID page's `set_number` registers the tablet; `/welcome?reset=1` retires it; the engine's refusal and answer mark and clear a failed search
+- `logger/search-app/tests/test_classroom_monitor.py` — new
+
+**What changed for the participant**
+No visible change. A tablet whose ID an adult has chosen is now registered for the classroom map (the next commits show it), before the practice and with no run, log or answer created.
+
+**How it works**
+The registration lives in its own cookie, so it outlives the run's browser session that Salva clears, and the last page is still heard from. A run under way re-registers its tablet after a reload or a lost cookie. Only `/welcome?reset=1` (the logo's long press, or the address typed by an adult) retires it, or another ID chosen on the same tablet. Reports are ordered by the tablet's own counter, so a late one never overwrites a newer one; ages come from the server's clock. Incidents keep their start time until the matching success: a heartbeat never clears a failed search or a save the server refused. Test IDs are not registered.
+
+**If something looks wrong after this, check**
+- A circle that stays grey → the tablet never reported: the cookie was refused, or the ID was chosen before this was deployed.
+- An ID the tablet no longer has → `/welcome?reset=1` was not used between classes.
+- `monitor.sqlite3` unreadable → the map shows monitoring unavailable; nothing else changes.
+
+**Left alone**
+Admission, the practice's no-data rule, the run's session, the logs, the progress database, answers and their retries, exports, the presence store and the list's badges.
+
+**Verified**
+The new tests: registration and reassignment, exact string IDs, freshness at 3.9, 4, 5.9 and 6 seconds, a hidden page going silent, reports out of order, full screen only where expected and supported, a failed search and a refused save staying red through heartbeats until the next success, a stalled search, the history of a silence, two tablets with one ID, the expiry, the bounded history, an unreadable database; and through the app, the ID before the practice with nothing recorded, the last page after Salva, the reset, a new ID, test IDs, a refused search and a refused save. All 1179 server tests pass.
 
 ## 2026-11-26 — Leave only the title and the picture on the recap PDF's first page
 

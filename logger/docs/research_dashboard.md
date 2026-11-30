@@ -82,17 +82,102 @@ Each unfinished child's row also says where the tablet is now. **Fuori dalla pag
 page): the app has been hidden for more than a moment, because another app, the home screen or a
 locked screen is in front. **Nessun segnale da N s** (No signal for N s): the tablet has sent
 nothing for 30 seconds or more, so it is off, out of the network or stuck. Every child page sends a
-short signal every 15 seconds (`/presenza`, `static/connection-watch.js`), stored in
+short signal every 2 seconds (`/presenza`, `static/connection-watch.js`), stored in
 `presence.sqlite3` in the research state folder, apart from the logs and the progress database. If
 the signal fails, the rows show less and nothing else changes. A tablet that is visible and
 signalling adds nothing to its row.
 
-On the tablet, when the signal fails twice in a row or the tablet goes offline, a full-screen notice
+On the tablet, when the server has not answered for 10 seconds or the tablet goes offline, a full-screen notice
 says "Il collegamento non funziona. Alza la mano e chiama un adulto." and closes by itself when the
 server answers again. When a page cannot be loaded at all, a small service worker (`static/sw.js`)
 shows the same message instead of the browser's error. It handles only the children's GET page
 loads, never answers, logs or the dashboard. To retire it, serve a `sw.js` that unregisters itself.
 The log records `pageHidden`, `pageVisible`, `connectionLost` and `connectionBack`.
+
+### Classroom map
+
+**Map** next to **List** shows the class in its classroom, drawn to scale: the desks, the board, the teacher's
+desk, doors and windows, and one circle per tablet, on its desk, with the ID written on its sticker. The list opens
+first until the session has a room; afterwards the map, unless this browser last chose the list. In the map one
+slim bar holds **Map / List**, the room, whether monitoring is live, **Sound alerts** and a link to the Rooms page;
+the four counters become one line, the tablets that need an adult sit in a banner above the room, and a tablet's
+details open beside it.
+
+**Rooms page.** Morning and afternoon happen in different classrooms, so each classroom is drawn once on
+**Rooms** (in the menu, between Sessions and Data and history) and reused. Type the room's width and depth in
+metres; the floor shows 50 cm squares with a darker line every metre. Add pieces from the left, by a click (in
+the middle) or by dragging them onto the room: a **double desk** (130 × 50 cm), an **island of 2 or 4 desks** pushed
+together face to face, which moves and turns as one, the **teacher's desk**, the **board**, a **door** (its swing
+follows its rotation) and a **window**. Drag a piece to move it: it moves by 10 cm and lines up with other pieces
+nearby (a blue line shows it), Alt moves it freely. The round handle turns it 15° at a time, Shift for any angle;
+the panel on the right takes an exact angle. Each desk has one tablet spot, because two children share a tablet;
+**Tablets on each desk: 2** adds a second spot for when every child has a device. Keyboard: arrows move by 10 cm
+(Shift: 50 cm), R / Shift+R turn by 15°, Ctrl/⌘ D duplicates, Delete removes, Ctrl/⌘ Z and Shift+Z undo and redo.
+Nothing is sent until **Save the room**; if someone else saved that room meanwhile, the save is refused and their
+version is shown. **Duplicate this room** starts a new room from a copy; **Delete this room** removes it from the
+list (sessions keep their copy). Rooms never keep IDs, so another class never comes along.
+
+**A session's room.** In the map, choose the room: the session gets its own copy. The live view never changes the
+room's shape. If the room is edited later on the Rooms page, the map says **The room ... was changed** until
+someone presses **Use the new version**; the IDs whose desk still exists stay where they were, the others go back
+to **Not placed**.
+
+**Placing IDs.** Tap an empty spot **+** on a desk and choose the ID among those not placed yet, or drag an ID from
+**Not placed**, under the room, onto a spot. A tap on a tablet only opens its details: to move it, use **Move** in
+the details and tap the new spot (Esc cancels); **Take off the desk** puts it back among **Not placed**. Each
+placement is saved at once and changes only that ID, so two researchers placing IDs at the same time do not undo
+each other; a spot someone else took meanwhile is refused and the map catches up. An ID in **Not placed** is still
+monitored and can still start: placing is a display choice, never an admission or attendance rule.
+
+**Colours.** Each circle keeps its large ID, upright whatever the desk's angle, and adds a thick ring and an icon
+(✓, !, ✕, ?); its desk turns amber or red too, and the banner and the details say the reason in words, so colour is
+never alone. Amber and red pulse gently (steadily with reduced motion) until the problem actually recovers.
+
+| Colour | Means |
+| --- | --- |
+| Grey | Not connected yet: no tablet has chosen this ID since the last reset. Not a failure. |
+| Green | Recent contact and no known problem. Not a promise that the next search or save will work. |
+| Amber | **Signal late** (4 s), **SOL page not visible**, **Silent while hidden**, **Out of full screen** (only where the browser has full screen), **Search not back** (20 s), **Two tablets, one ID** |
+| Red | **No contact** (6 s), **Search unavailable** (the engine refused; a search with no results is fine), **Save not confirmed** (the server refused or could not store an answer, or the tablet got no confirmation after its own retries) |
+
+Above the map, **N tablets need attention** lists every amber and red tablet, the worst first, with how long the
+problem has lasted; a click opens its details. The list shows the same state next to each ID. A click on a circle
+opens its details: its desk in the room (for example **Island 1 · desk 2**), the current problems with how long
+they have lasted, the last contact, where the tablet is (ID chosen before the practice,
+practice, experiment, recap, finished), the SOL page, full screen, the last confirmed save, the list's progress
+(nothing before a run exists), and the last ten problems with when they began and recovered.
+
+**Timing.** Tablets report every 2 seconds and the map asks every 2 seconds, so a tablet that stops is amber
+about 4–6 seconds after its last signal and red after about 6–8. These are targets, not guarantees, and the
+child's own "chiama un adulto" notice can come first. The constants are `BEAT_SECONDS`, `LATE_AFTER`,
+`LOST_AFTER` and `SEARCH_STALLED_AFTER` in `research_dashboard/monitor.py`, with `BEAT_MS` and
+`NOTICE_AFTER_MS` in `static/connection-watch.js`; tune them after the classroom trial and record the outcome here.
+
+**What it cannot know.** A hidden page means another tab or app, the home screen or a locked screen: which one
+cannot be known, and a hidden page may stop sending, so silence after hiding is amber, not red. Silence alone
+cannot tell Wi-Fi from VPN from a closed browser or a stopped server: hence **No contact — check the tablet, the
+Wi-Fi and the VPN**. A disconnected tablet's details arrive only after it reconnects. If the map's own feed fails,
+or the researcher is signed out, the whole map fades and says it is not current; no tablet is blamed and nothing
+beeps.
+
+**Sound.** **Sound alerts** is off by default. Once switched on, a short beep marks each new problem, at most one
+every 4 seconds; problems already present when the page opened, and repeated polls, never beep. Tablets never
+make this sound.
+
+**Lifecycle and storage.** A tablet is registered when an adult chooses a valid ID, before the practice, and
+stays registered through the practice, the run and the last page (it has its own cookie, `sol_monitor`, which
+Salva does not clear). `/welcome?reset=1`, the logo's long press or a new ID chosen on the same tablet retires
+it; a registration also ends after 16 hours. Test IDs are not registered. Everything lives apart from the study:
+`research-state/monitor.sqlite3` (registrations, latest report, incidents, the last 400 history entries per
+session, none older than 30 days) and `research-state/rooms.sqlite3` (rooms, and each session's copy with its
+IDs' spots). No answer text, query, screenshot or app name is ever stored, and no log, attempt,
+export or count reads these files. A monitoring failure never fails a page, a save or an admission.
+
+**Before relying on it in class**, check on the real tablets in Brave over the VPN: 10 tablets prepared at once
+with simultaneous searches and saves; normal and slow page changes; leaving and re-entering full screen,
+switching Brave tabs, switching apps and locking the screen; a short network cut, removing the VPN, a stalled
+request, and recovery; a refused save followed by the successful retry; the researcher's own network lost and
+back; sound off; and the morning-to-afternoon reset with new stickers and another room.
 
 **Task statistics** come from the logged events:
 
