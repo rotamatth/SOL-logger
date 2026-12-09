@@ -75,3 +75,56 @@
     window.addEventListener('pageshow', syncDialog);
     syncDialog();
 })();
+
+(() => {
+    const field = document.getElementById('search-box');
+    const form = field?.form;
+    if (!form) return;
+
+    // The fullscreen iframe keeps its layout height when the host's visible area shrinks.
+    const frame = window.frameElement;
+    const viewportWindow = frame?.id === 'student-session-frame' && window.parent.visualViewport
+        ? window.parent : window;
+    const viewport = viewportWindow.visualViewport;
+    if (!viewport) return;
+
+    const search = form.parentElement;
+    const layout = viewportWindow.document.documentElement;
+    let lift = 0;
+
+    function keepSearchVisible() {
+        // A keyboard can shrink the visible area without resizing the page.
+        // Account for zoom when checking for a substantial height reduction.
+        const keyboardOpen = layout.clientHeight - viewport.height * viewport.scale > 100;
+        if (!keyboardOpen) {
+            lift = 0;
+            search.style.removeProperty('--search-lift');
+            return;
+        }
+        // Keep the row in place during a tap on Cerca or a suggestion.
+        if (!lift && document.activeElement !== field) return;
+
+        const {top, bottom} = form.getBoundingClientRect();
+        const frameTop = viewportWindow === window ? 0 : frame.getBoundingClientRect().top;
+        const visibleTop = viewport.offsetTop - frameTop + 12;
+        const visibleBottom = viewport.offsetTop - frameTop + viewport.height - 12;
+        const overlap = Math.max(0, bottom + lift - visibleBottom);
+        const roomAbove = Math.max(0, top + lift - visibleTop);
+        lift = Math.min(overlap, roomAbove);
+        search.style.setProperty('--search-lift', `${lift}px`);
+    }
+
+    function observeViewport() {
+        viewport.addEventListener('resize', keepSearchVisible);
+        viewport.addEventListener('scroll', keepSearchVisible);
+        keepSearchVisible();
+    }
+
+    field.addEventListener('focus', keepSearchVisible);
+    window.addEventListener('pageshow', observeViewport);
+    window.addEventListener('pagehide', () => {
+        viewport.removeEventListener('resize', keepSearchVisible);
+        viewport.removeEventListener('scroll', keepSearchVisible);
+    });
+    observeViewport();
+})();

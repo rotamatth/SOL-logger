@@ -19,7 +19,8 @@
   // Conferma stays tappable, so a child who taps early is told what is missing.
   function showReadiness() {
     document.getElementById('first-answer-confirm').classList.toggle('is-waiting', !text.value.trim() || confidence() === null);
-    document.getElementById('first-answer-unknown').classList.toggle('is-waiting', Boolean(text.value.trim()));
+    // Absent when a confirmed "Non lo so" is being replaced: that form only takes a written answer.
+    document.getElementById('first-answer-unknown')?.classList.toggle('is-waiting', Boolean(text.value.trim()));
   }
   function restore(value) {
     text.value = value.text;
@@ -28,12 +29,14 @@
   }
   updateAssessment();
   const dialog = document.getElementById('first-answer-unknown-dialog');
-  document.getElementById('first-answer-unknown').addEventListener('click', () => {
-    dialog.showModal();
-  });
-  document.getElementById('first-answer-cancel-unknown').addEventListener('click', () => {
-    dialog.close();
-  });
+  if (dialog) {
+    document.getElementById('first-answer-unknown').addEventListener('click', () => {
+      dialog.showModal();
+    });
+    document.getElementById('first-answer-cancel-unknown').addEventListener('click', () => {
+      dialog.close();
+    });
+  }
   // The browser words its own warnings in the tablet's language, so the form turns them off and asks in Italian.
   function ask(event, field, message) {
     event.preventDefault();
@@ -46,7 +49,7 @@
     showReadiness();
   }));
   form.addEventListener('submit', (event) => {
-    if (!text.value.trim()) ask(event, text, 'Scrivi una risposta oppure scegli “Non lo so”.');
+    if (!text.value.trim()) ask(event, text, dialog ? 'Scrivi una risposta oppure scegli “Non lo so”.' : 'Scrivi la tua risposta.');
     else if (confidence() === null) ask(event, options[0], 'Scegli quanto è giusta la tua risposta.');
   });
 
@@ -77,11 +80,13 @@
     const selected = confidence();
     dirty = false;
     saving = true;
+    let failure = 'network';  // For the classroom map (connection-watch.js): why this save was not confirmed.
     try {
       const response = await window.tryAgain(() => fetch(status.dataset.url, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({...scope, text: value, confidence: selected, revision})
       }));
+      failure = response.status === 409 ? 'conflict' : response.ok ? 'unconfirmed' : 'server';
       if (!response.ok) throw new Error(response.status === 409
         ? 'La bozza è cambiata. Il testo resta qui: ricarica la pagina per recuperarlo.'
         : 'Bozza non salvata. Il testo resta qui: riprova.');
@@ -98,7 +103,10 @@
       }
       retry.hidden = true;
       status.textContent = '';
+      window.dispatchEvent(new CustomEvent('sol:save', {detail: {ok: true}}));
     } catch (error) {
+      // A draft refused as stale (409) came after the answer moved on: nothing is lost, the map is not told.
+      if (failure !== 'conflict') window.dispatchEvent(new CustomEvent('sol:save', {detail: {ok: false, reason: failure}}));
       dirty = true;
       blocked = true;
       buffer();
