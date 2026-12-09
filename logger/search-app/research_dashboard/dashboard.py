@@ -16,7 +16,10 @@ EDITOR_COOKIE = "sol_research_editor"
 
 # Endpoints whose failures are answered as JSON for the browser scripts.
 JSON_ENDPOINTS = ("research.editor_recovery", "research.session_check", "research.editor_logout_check",
-                  "research.session_live_data")
+                  "research.session_live_data", "research.session_classroom_data", "research.session_classroom_room",
+                  "research.session_classroom_place", "research.session_health",
+                  "research.rooms_data", "research.room_data", "research.room_new", "research.room_save",
+                  "research.room_remove")
 
 
 def is_dashboard_path(path):

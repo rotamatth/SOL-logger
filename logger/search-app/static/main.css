@@ -416,6 +416,8 @@ a:hover {
 
 .home-search-center,
 .serp-search-wrap {
+  position: relative;
+  top: calc(-1 * var(--search-lift, 0px));
   width: min(720px, 100%);
   margin: auto;
   text-align: center;
@@ -806,6 +808,13 @@ a:hover {
 .error-container p {
   color: var(--text-muted);
   margin: 16px 0 28px;
+}
+
+/* "Un momento…" (busy.html): from the fourth try in a row, a line asking for an adult. */
+.error-container #busy-adult {
+  color: #b42318;
+  font-weight: 700;
+  margin: 20px 0 0;
 }
 
 /* Read-only original answer on the search surfaces. */
@@ -1341,6 +1350,58 @@ textarea:focus {
   .error-container {
     margin: auto;
     transform: none;
+  }
+}
+
+/* Leave room for a keyboard that overlays a landscape tablet's viewport. */
+@media (hover: none) and (pointer: coarse) and (min-width: 641px) and (orientation: landscape) {
+  .home-search-center {
+    margin-top: clamp(12px, 4vh, 32px);
+  }
+
+  #feedbackModal {
+    align-items: flex-start;
+    padding-top: 12px;
+  }
+
+  #feedbackModal .modal-content-box {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: calc(55vh - 24px);
+    max-height: calc(55dvh - 24px);
+    overflow: hidden;
+    padding-block: 12px;
+  }
+
+  #feedbackModal .close,
+  #feedback-title {
+    grid-area: 1 / 1;
+  }
+
+  #feedbackModal .close {
+    justify-self: end;
+    align-self: start;
+    z-index: 1;
+  }
+
+  #feedbackModal #feedback-title {
+    align-self: center;
+    margin: 0;
+    padding-inline: 44px;
+  }
+
+  #feedbackModal #feedback {
+    overflow-y: auto;
+    margin-inline: -6px;
+    padding: 6px;
+  }
+
+  #feedbackModal #textarea_feedback {
+    margin-top: 0;
+  }
+
+  #feedbackModal .feedback-actions {
+    margin-top: 8px;
   }
 }
 
