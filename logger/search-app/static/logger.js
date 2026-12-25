@@ -203,6 +203,15 @@
             localStorage.setItem('browserHistory', JSON.stringify(this.historyTracker));
         },
 
+        // The page opened from a results page. A child may tap two results before the first
+        // one loads: only the last tap leads anywhere, so it takes the place of the others
+        // and checkHistory still recognises the results page on return.
+        addVisitFrom(resultsURL, url) {
+            const resultsIndex = this.historyTracker.lastIndexOf(resultsURL);
+            if (resultsIndex !== -1) this.historyTracker.length = resultsIndex + 1;
+            this.addHistory(url);
+        },
+
         checkHistory(url) {
             if (this.historyTracker.length <= 1) return;
             
@@ -303,6 +312,25 @@ if (idform) {
     studyLogger.logEvent("idSubmitted", { uid });
   });
 }
+
+// A tap on a link that leaves the page, repeated while the next page loads, is one action: the first
+// tap is logged and followed, the others do nothing. Another destination is a new choice. The link
+// works again after a few seconds, or when the page is shown again, so a failed load blocks nobody.
+const REPEATED_TAP_MS = 4000;
+let leavingFor = null;
+
+function isRepeatedTap(event, link) {
+    const now = Date.now();
+    if (leavingFor && leavingFor.href === link.href && now - leavingFor.at < REPEATED_TAP_MS) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return true;
+    }
+    leavingFor = { href: link.href, at: now };
+    return false;
+}
+
+window.addEventListener("pageshow", () => { leavingFor = null; });
 
 const taskbtn = document.getElementById("task-btn")
 if (taskbtn) {
@@ -685,6 +713,7 @@ function logNoResults() {
         });
 
         didYouMean.addEventListener("click", (e) => {
+            if (isRepeatedTap(e, didYouMean)) return;
             studyLogger.logEvent("clickedDidYouMeanSuggestion", {
                 query: noResults.dataset.query || "",
                 rawQuery: noResults.dataset.rawQuery || noResults.dataset.query || "",
@@ -758,6 +787,7 @@ function logSERP() {
         });
 
         didYouMean.addEventListener("click", (e) => {
+            if (isRepeatedTap(e, didYouMean)) return;
             studyLogger.logEvent("clickedDidYouMeanSuggestion", {
                 "user query": query,
                 rawQuery,
@@ -769,14 +799,16 @@ function logSERP() {
     }
 }
 
-// cursorEnteredSnippet / cursorLeftSnippet are desktop-only signals; iPad/touch will not fire mouseenter/mouseleave reliably.
+// cursorEnteredSnippet / cursorLeftSnippet are mouse-only signals: a finger has no cursor, but a tap or a change of
+// layout (leaving full screen, for example) makes the browser report one.
 function logMouseHovers(){
     const searchSnippets = document.querySelectorAll("article.content-section");
     if(searchSnippets){
             searchSnippets.forEach(result => {
             const rank = result.id.split("-")[1];
 
-            result.addEventListener("mouseenter", ()=>{
+            result.addEventListener("pointerenter", (e)=>{
+                if (e.pointerType !== "mouse") return;
                 const details = getResultDetails(rank);
                 if (!details) return;
                 studyLogger.logEvent("cursorEnteredSnippet", {
@@ -792,7 +824,8 @@ function logMouseHovers(){
                 });
             });
 
-            result.addEventListener("mouseleave", ()=>{
+            result.addEventListener("pointerleave", (e)=>{
+                if (e.pointerType !== "mouse") return;
                 const details = getResultDetails(rank);
                 if (!details) return;
                 studyLogger.logEvent("cursorLeftSnippet", {
@@ -818,13 +851,14 @@ function logClicks(){
         // const serpContainer = document.getElementsByClassName("container-info");
         resultLinks.forEach(link => {
             link.addEventListener("click", (e) => {
+                if (isRepeatedTap(e, link)) return;
                 const rank = getResultRank(link);
                 const details = getResultDetails(rank);
                 if (!details) return;
 
                 endResultExposure(rank, "result-click");
                 flushActiveResultExposures("linkWasVisibleInSerpResults");
-                studyLogger.addHistory(details.navigationUrl);
+                studyLogger.addVisitFrom(details.windowLocation, details.navigationUrl);
                 studyLogger.logEvent("clickedResult", {
                     query: details.query,
                     rawQuery: details.rawQuery,
@@ -847,6 +881,8 @@ function logPageNavigation(){
     if (pageLinks) {
         pageLinks.forEach(link => {
         link.addEventListener("click", (e) => {
+            // "Precedente" on the first page and "Successiva" on the last one lead nowhere.
+            if (!link.href || isRepeatedTap(e, link)) return;
             flushActiveResultExposures("pagination");
             const clickedLabel = link.textContent.trim();
             const currentPage = Number.parseInt(document.querySelector(".page-item.active a")?.textContent || "0", 10);
@@ -938,7 +974,8 @@ if (endno) {
 
 const serpBackBtn = document.getElementById("serp-back-btn");
 if (serpBackBtn) {
-    serpBackBtn.addEventListener("click", () => {
+    serpBackBtn.addEventListener("click", (e) => {
+        if (isRepeatedTap(e, serpBackBtn)) return;
         studyLogger.logEvent(
             "customBackButtonClicked",
             getBackButtonNavigationDetails(serpBackBtn, "serp")
@@ -948,7 +985,8 @@ if (serpBackBtn) {
 
 const viewerBackBtn = document.getElementById("viewer-back-btn");
 if (viewerBackBtn) {
-    viewerBackBtn.addEventListener("click", () => {
+    viewerBackBtn.addEventListener("click", (e) => {
+        if (isRepeatedTap(e, viewerBackBtn)) return;
         studyLogger.logEvent(
             "customBackButtonClicked",
             getBackButtonNavigationDetails(viewerBackBtn, "webpage")
@@ -958,7 +996,8 @@ if (viewerBackBtn) {
 
 const serpLogoLink = document.getElementById("serp-logo-link");
 if (serpLogoLink) {
-    serpLogoLink.addEventListener("click", () => {
+    serpLogoLink.addEventListener("click", (e) => {
+        if (isRepeatedTap(e, serpLogoLink)) return;
         studyLogger.logEvent("logoOnSerpClicked", {
             fromURL: window.location.href,
             toURL: serpLogoLink.href,

@@ -43,18 +43,21 @@ the saved log therefore grows while the task is still open.
 - `generatedDidYouMean`: emitted when a corrected-query suggestion appears.
 - `hoverOverDidYouMean`: emitted when the user hovers over the corrected-query suggestion.
 - `clickedDidYouMeanSuggestion`: emitted when the user clicks the corrected-query suggestion.
-- `cursorEnteredSnippet`: emitted when the mouse enters a result card or snippet.
-- `cursorLeftSnippet`: emitted when the mouse leaves a result card or snippet.
+- `cursorEnteredSnippet`: emitted when the mouse enters a result card or snippet. Mouse only: a finger on a tablet emits nothing.
+- `cursorLeftSnippet`: emitted when the mouse leaves a result card or snippet. Mouse only.
 - `resultExposureStarted`: emitted when a result is at least 50 percent visible for at least 250 ms.
 - `resultExposureEnded`: emitted when an active result exposure ends.
-- `clickedResult`: emitted when the user clicks a search result link.
-- `pageNavigationClicked`: emitted when the user clicks SERP pagination.
+- `clickedResult`: emitted when the user clicks a search result link. Tapping the same link again while its page loads is one event; tapping another result is a new one.
+- `pageNavigationClicked`: emitted when the user clicks SERP pagination. A greyed-out link emits nothing.
 - `customBackButtonClicked`: emitted when the app-level back button is clicked, including the current URL and destination URL.
 - `logoOnSerpClicked`: emitted when the SERP logo link is clicked.
 - `taskQuestionHelpClicked`: emitted when the task help modal is opened.
 - `taskQuestionHelpClosed`: emitted when the task help modal is closed.
 - `firstAnswerOpened`: emitted when the persisted first answer is opened in search, results, or the resource viewer.
 - `firstAnswerClosed`: emitted on button, Escape, backdrop, or pagehide closure; includes the reason without copying the answer text.
+
+A tap repeated on the same link within 4 seconds, while the next page loads, is logged and followed once. This
+covers results, pagination, the app's back buttons, the logo and the corrected-query suggestion.
 
 ### Resource viewer and iframe tracking
 
@@ -245,6 +248,10 @@ Force or simulate a search-engine error path and confirm `searchError` is
 written with the attempted query and error label.
 
 ## Final checks
+
+Tap a result twice quickly, then go back. Confirm one `clickedResult` and no second set of `searchResultGenerated`.
+The log checker (`tools/check_logs.py`) lists such repeats in logs collected before 25 December 2026, without
+changing them.
 
 Run the offline log checker against the generated full log and per-task logs.
 Confirm required fields are present, result exposure start/end events are

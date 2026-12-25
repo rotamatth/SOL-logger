@@ -5,6 +5,7 @@ import argparse
 import json
 import re
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 
@@ -49,10 +50,19 @@ REQUIRED_FIELDS = {
     "browserBackBlocked": ("url", "pathname", "fromURL", "toURL"),
 }
 
+# One tap on a link leads to one page. The same tap logged again within this time, with no page opened in between,
+# is a child tapping twice while the page loaded (logger.js ignores such taps since 25 December 2026).
+REPEATED_TAP_SECONDS = 4
+TAP_TARGETS = {"clickedResult": "navigationUrl", "customBackButtonClicked": "toURL",
+               "pageNavigationClicked": "targetURL"}
+# Events that show that a tap led somewhere, so the next tap is a new one.
+PAGE_OPENED_EVENTS = {"webpageOpened", "searchResultGenerated", "searchNoResults", "querySubmitted"}
+
 PILOT_CHECKLIST = """
 Manual pilot checklist:
 - Search once, double-press Enter, confirm only one querySubmitted.
 - Paginate forward/back, confirm pageNavigationClicked.toPage is numeric and targetURL is present.
+- Tap a result twice quickly and return, confirm one clickedResult and no second set of searchResultGenerated.
 - Click a resource and return with the app back button, confirm customBackButtonClicked.toURL points to the SERP.
 - Use the SERP back button, confirm customBackButtonClicked.toURL points to the search page.
 - Press native browser Back, confirm browserBackBlocked appears with fromURL/toURL and the current page stays in place.
@@ -91,6 +101,54 @@ def parse_log(path):
 
 def event_key(event, *fields):
     return tuple(event.get(field) for field in fields)
+
+
+def seconds_between(first, second):
+    try:
+        return (datetime.fromisoformat(second["timestamp"]) - datetime.fromisoformat(first["timestamp"])).total_seconds()
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def asks_for_results(event):
+    """Whether the results logged after this event are new ones, not a return from a web page."""
+    return (event.get("type") in ("querySubmitted", "pageNavigationClicked", "clickedDidYouMeanSuggestion",
+                                  "logoOnSerpClicked", "TaskStarted")
+            or event.get("type") == "customBackButtonClicked" and event.get("fromPageType") == "serp")
+
+
+def check_repeats(path, events):
+    """Double taps, and results pages logged again on return from a web page."""
+    warnings = []
+    last_taps = {}
+    seen_results = set()
+    repeated_pages = set()
+    for event in events:
+        kind, line_number = event.get("type"), event["_line"]
+        if kind in PAGE_OPENED_EVENTS:
+            last_taps.clear()
+        if asks_for_results(event):
+            seen_results.clear()
+            repeated_pages.clear()
+        if kind == "pageNavigationClicked" and event.get("targetURL") == "":
+            warn(warnings, path, line_number, "pageNavigationClicked on a greyed-out link, no page change")
+        elif kind in TAP_TARGETS and event.get(TAP_TARGETS[kind]):
+            target = event_key(event, "task_number", TAP_TARGETS[kind])
+            previous = last_taps.get(kind)
+            elapsed = seconds_between(previous[1], event) if previous and previous[0] == target else None
+            if elapsed is not None and 0 <= elapsed < REPEATED_TAP_SECONDS:
+                warn(warnings, path, line_number, f"{kind} probably a repeated tap, {elapsed:.3f} s after the first")
+            else:
+                last_taps[kind] = (target, event)
+        elif kind == "searchResultGenerated":
+            results_page = event_key(event, "task_number", "query", "page")
+            result = (*results_page, event.get("rank"))
+            if result in seen_results and results_page not in repeated_pages:
+                repeated_pages.add(results_page)
+                warn(warnings, path, line_number, "searchResultGenerated logged again without a new search "
+                                                  f"for page={event.get('page')!r}")
+            seen_results.add(result)
+    return warnings
 
 
 def check_events(path, events):
@@ -192,6 +250,7 @@ def check_events(path, events):
 def check_path(path):
     events, warnings = parse_log(path)
     warnings.extend(check_events(path, events))
+    warnings.extend(check_repeats(path, events))
     return events, warnings
 
 
