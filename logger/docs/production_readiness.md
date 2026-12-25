@@ -149,6 +149,13 @@ on the engines' project. After a change, recreate the container and run
 `docker compose exec search_app python tools/check_search_engines.py`, which asks each
 engine one real question and prints no IDs or keys.
 
+To see which image and text each source would give, run this from the `logger` folder outside class
+time and open the file it writes. It only reads, and makes about 14 searches on the engines:
+
+```
+docker compose exec -T search_app python - < search-app/tools/preview_source_images.py > source-images.html
+```
+
 ## Verified backup and restoration
 
 Run from `logger/` on the server. Choose a new backup filename each time:
