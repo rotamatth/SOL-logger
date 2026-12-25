@@ -65,6 +65,30 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2026-12-25 — Report the image and text each source would give
+
+**Commit:** pending · **Type:** infra · **Area:** serp, tests, docs
+
+**Files**
+- `logger/search-app/tools/preview_source_images.py` — new read-only report, run by hand
+- `logger/search-app/tests/test_preview_source_images.py` — addresses, sizes, pictures, order of choice and the report
+- `logger/docs/production_readiness.md` — how to run it
+
+**What changed for the participant**
+No visible change. Nothing in the app calls the tool.
+
+**How it works**
+It runs standard searches on each topic's engine, opens the pages found and looks for one image: the one Vertex AI names, the page's own preview image, a picture inside the article, then Vertex AI's thumbnail. The report shows each image beside the text the results page shows, and marks images shared by several pages. It connects only to public addresses, and draws every picture again as a small JPEG.
+
+**If something looks wrong after this, check**
+- Many "no connection" lines in the report → the server's outgoing network rules.
+
+**Left alone**
+The results page, the search itself and the logs.
+
+**Verified**
+Automated tests with a local web site and a synthetic engine. Not yet run on the real engines, which need the server's credentials.
+
 ## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
 
 **Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests
