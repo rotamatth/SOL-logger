@@ -65,6 +65,33 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2026-12-25 — Log a repeated tap once, and a results page once
+
+**Commit:** pending · **Type:** fix · **Area:** logging, serp, pagination, back-navigation, tests
+
+**Files**
+- `logger/search-app/static/logger.js` — `isRepeatedTap()` on results, page links, the app's back buttons, the logo and "Forse cercavi"; `addVisitFrom()` keeps one opened page per results page; no event for greyed-out page links; cursor events from a mouse only
+- `logger/search-app/templates/layout.html`, `first_answer.html`, `recap.html` — the logger reloaded (`one-tap-1`)
+- `logger/search-app/tools/check_logs.py` — lists probable repeated taps, results pages logged again and greyed-out page links in existing logs; it never changes a log
+- `logger/search-app/tests/test_repeated_taps_browser.py`, `test_check_logs_repeats.py` — new
+- `logger/docs/manual_logging_walkthrough.md` — the rules above
+
+**What changed for the participant**
+No visible change. A second tap on the same link while its page loads no longer restarts the load.
+
+**How it works**
+The first tap on a link is logged and followed. The same destination tapped again within 4 seconds does nothing; another destination is a new choice. The link works again after 4 seconds or when the page is shown again. Before, a second tap on a result also added a second page to the logger's history, so the return to the results looked like a new results page and every `searchResultGenerated` was logged again. The history now keeps only the last page opened from a results page.
+
+**If something looks wrong after this, check**
+- Fewer `clickedResult`, `searchResultGenerated`, `pageNavigationClicked`, `customBackButtonClicked` or cursor events than in the December logs → expected for repeated taps and tablets; run `tools/check_logs.py` on the older logs before comparing. The dashboard's opened results and average rank count `clickedResult`, so older runs can read higher.
+- A link that seems dead for a moment → `REPEATED_TAP_MS` in `logger.js`.
+
+**Left alone**
+Full screen itself: leaving or entering it duplicated no search, click or answer, and it still leaves no event in the logs. The server, the uploads, the dashboard's counts, logs already collected, and the hover events of suggestions.
+
+**Verified**
+16 of the 18 new browser cases (mouse, touch, touch in full screen) fail on the previous code and all pass now. Not tested on a physical iPad.
+
 ## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
 
 **Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests

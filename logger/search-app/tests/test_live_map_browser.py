@@ -148,7 +148,7 @@ def test_an_id_is_put_on_a_desk_by_tapping_its_empty_spot_then_moved_and_taken_o
     assert until(page, lambda: page.inner_text("#live-map-details-place") == "Island 1 · desk 2", seconds=4)
     page.locator("#live-map-details-actions button", has_text="Take off the desk").click()
     assert until(page, lambda: "12" not in rooms(live).session_map(SESSION)["placements"], seconds=4)
-    assert page.locator("#live-map-tray [data-id='12']").count() == 1
+    assert until(page, lambda: page.locator("#live-map-tray [data-id='12']").count() == 1, seconds=4)
     assert errors == []
 
 
