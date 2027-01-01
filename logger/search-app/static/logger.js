@@ -203,25 +203,10 @@
             localStorage.setItem('browserHistory', JSON.stringify(this.historyTracker));
         },
 
-        // The page opened from a results page. A child may tap two results before the first
-        // one loads: only the last tap leads anywhere, so it takes the place of the others
-        // and checkHistory still recognises the results page on return.
-        addVisitFrom(resultsURL, url) {
-            const resultsIndex = this.historyTracker.lastIndexOf(resultsURL);
-            if (resultsIndex !== -1) this.historyTracker.length = resultsIndex + 1;
-            this.addHistory(url);
-        },
-
-        checkHistory(url) {
-            if (this.historyTracker.length <= 1) return;
-            
-            const prevPage = this.historyTracker[this.historyTracker.length - 2];
-            if (url==prevPage) return this.historyTracker[this.historyTracker.length - 1];
-            else return;
-        },
-
-        removeHistory(){
-            this.historyTracker.splice(this.historyTracker.length-2, 2);
+        // The history holds the results pages already logged. Going back to one, or reloading it,
+        // does not log its results again. Searching the same words again does.
+        forgetResults(query) {
+            this.historyTracker = this.historyTracker.filter(url => new URL(url).searchParams.get("query") !== query);
             localStorage.setItem('browserHistory', JSON.stringify(this.historyTracker));
         },
 
@@ -444,6 +429,7 @@ if (searchbar) {
             return;
         }
 
+        studyLogger.forgetResults(query.trim());
         flushActiveResultExposures("new-search");
         logAutocompleteSelection(query, "submit");
         querySubmitInProgress = true;
@@ -714,6 +700,7 @@ function logNoResults() {
 
         didYouMean.addEventListener("click", (e) => {
             if (isRepeatedTap(e, didYouMean)) return;
+            studyLogger.forgetResults(didYouMean.textContent.trim());
             studyLogger.logEvent("clickedDidYouMeanSuggestion", {
                 query: noResults.dataset.query || "",
                 rawQuery: noResults.dataset.rawQuery || noResults.dataset.query || "",
@@ -734,15 +721,10 @@ function logSERP() {
     const page = firstResult.getAttribute("page");
     const rawQuery = firstResult.dataset.rawQuery || query;
     const sanitizedQuery = firstResult.dataset.sanitizedQuery || query;
-    const searchAppLocation = getSearchAppLocation(query, page);
-    const fromURL = studyLogger.checkHistory(searchAppLocation);
+    const resultsPage = getSearchAppLocation(rawQuery, page);
 
-    if(fromURL){
-        studyLogger.removeHistory();
-        studyLogger.addHistory(searchAppLocation);
-    }
-    else{
-        studyLogger.addHistory(searchAppLocation);
+    if (!studyLogger.historyTracker.includes(resultsPage)) {
+        studyLogger.addHistory(resultsPage);
         const didYouMean = document.getElementById("did-you-mean");
         if(didYouMean){
             studyLogger.logEvent("generatedDidYouMean", {
@@ -788,6 +770,7 @@ function logSERP() {
 
         didYouMean.addEventListener("click", (e) => {
             if (isRepeatedTap(e, didYouMean)) return;
+            studyLogger.forgetResults(didYouMean.textContent.trim());
             studyLogger.logEvent("clickedDidYouMeanSuggestion", {
                 "user query": query,
                 rawQuery,
@@ -858,7 +841,6 @@ function logClicks(){
 
                 endResultExposure(rank, "result-click");
                 flushActiveResultExposures("linkWasVisibleInSerpResults");
-                studyLogger.addVisitFrom(details.windowLocation, details.navigationUrl);
                 studyLogger.logEvent("clickedResult", {
                     query: details.query,
                     rawQuery: details.rawQuery,

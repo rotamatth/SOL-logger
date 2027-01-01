@@ -65,6 +65,49 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2027-01-01 — Log the results of every search once, and only real searches
+
+**Commit:** pending · **Type:** fix · **Area:** logging, search-bar, autocomplete, serp, back-navigation, tests
+
+**Files**
+- `logger/search-app/static/logger.js` — the history now holds only the results pages already logged; `forgetResults()` clears the pages of a query when it is searched again. It replaces `addVisitFrom()`, `checkHistory()` and `removeHistory()`
+- `logger/search-app/templates/home.html`, `search.html` — the search box is a required field
+- `logger/search-app/templates/layout.html` — the message for an empty search; a space after a word keeps the suggestions on screen; jQuery, Popper and Bootstrap's script removed; the logger reloaded (`results-once-1`)
+- `logger/search-app/templates/first_answer.html`, `recap.html` — the logger reloaded
+- `logger/search-app/tests/test_search_logging_browser.py` — new
+- `logger/docs/manual_logging_walkthrough.md`
+
+**What changed for the participant**
+Tapping "Cerca" with an empty search box shows "Inserisci una domanda prima di cercare." where the child is. Before,
+it opened the search page, so a child on a results page lost the results. Nothing else is visible.
+
+**How it works**
+- *Same words again.* Searching A, then B, then A again was taken for a return to A, so the second A had no
+  `searchResultGenerated`. Now each submitted search logs its results, page by page, and so does a tap on
+  "Forse cercavi". "Indietro" and a reload show a page again without logging it again.
+- *Empty search.* The browser does not submit a required field that is empty or only spaces, so there is no
+  `querySubmitted`, and the live map does not see a search waiting for results.
+- *Suggestions.* "api" and "api " are the same words, but each asked for suggestions and logged
+  `autocompleteSuggestionsShown`. Now the second one does nothing while the list is open. A list that was closed and
+  opens again is still logged again.
+- *Early taps.* `logger.js` waited for three scripts from other servers that no page used. A tap on a result during
+  that wait opened the page without a `clickedResult`.
+
+**If something looks wrong after this, check**
+- Fewer searches or suggestions than in the November and December 2026 logs → expected. Those logs count empty
+  searches and repeated suggestions. Leave out `querySubmitted` with an empty `query` before comparing.
+- A results page with no `searchResultGenerated` → `browserHistory` in the browser's storage: the page must not be there
+  before the search.
+- A button or window that stopped working → it relied on jQuery or Bootstrap's script. None was found.
+
+**Left alone**
+Bootstrap's style sheet, still loaded from its own server. `searchNoResults`, still logged each time its page is shown.
+A second search sent before the first results appear has no results in the log, because the child saw none. Logs already
+saved are not changed.
+
+**Verified**
+In Chromium, with made-up data. Each new test fails on the version before this change. Not tested on an iPad.
+
 ## 2026-12-25 — Log a repeated tap once, and a results page once
 
 **Commit:** pending · **Type:** fix · **Area:** logging, serp, pagination, back-navigation, tests

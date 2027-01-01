@@ -173,7 +173,8 @@ same `sessionID` and `uid`.
 Focus the search box, type at least three characters, hover an autocomplete
 option if one appears, select a suggestion, and submit a query. Confirm
 `queryBoxFocused`, `hoverOverQuerySuggestions`, `choseAutoCompleteSuggestion`,
-and `querySubmitted` where applicable.
+and `querySubmitted` where applicable. Type a word, wait for the suggestions and add a space: there is no second
+`autocompleteSuggestionsShown`. Tap "Cerca" with an empty box: a message appears and there is no `querySubmitted`.
 
 ### 3. Exercise normal SERP logging
 
@@ -248,6 +249,9 @@ Force or simulate a search-engine error path and confirm `searchError` is
 written with the attempted query and error label.
 
 ## Final checks
+
+Search one question, then another, then the first one again. Confirm that each of the three searches has its own
+`searchResultGenerated` events. Reload the page and confirm that no more are added.
 
 Tap a result twice quickly, then go back. Confirm one `clickedResult` and no second set of `searchResultGenerated`.
 The log checker (`tools/check_logs.py`) lists such repeats in logs collected before 25 December 2026, without
