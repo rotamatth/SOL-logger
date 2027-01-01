@@ -1621,7 +1621,7 @@ The child-page tests, 42 passed, including the recap test on both themes at 1180
 
 **Files**
 - Removed, and kept locally in `~/Desktop/IDSIA/SOL-logger-local-docs` with the same paths (107 files):
-  - `logger/docs/`: `codex_handoff.md`, `issue6_handover.md`, `issue13_handover.md`, `merge_review_2026-10-23.md`, `merge_v2_readiness.md`, `dashboard_review_2026-10-22.md`, `desktop_interface.md`, `desktop_interface_test_results.md`, `editable_recap.md`, `child_pages_2026-11.md` and its 60 pictures, `follow_up_checks.md`
+  - `logger/docs/`: `handoff.md`, `issue6_handover.md`, `issue13_handover.md`, `merge_review_2026-10-23.md`, `merge_v2_readiness.md`, `dashboard_review_2026-10-22.md`, `desktop_interface.md`, `desktop_interface_test_results.md`, `editable_recap.md`, `child_pages_2026-11.md` and its 60 pictures, `follow_up_checks.md`
   - `docs/superpowers/` (one plan), `output/playwright/` (23 screenshots), `experiments/` (March 2026 analysis notebooks, CSVs and developer test logs)
 - `logger/README.md`, `logger/docs/dashboard_integration.md`, `logger/docs/research_dashboard.md`, `.github/dependabot.yml`, `logger/search-app/tests/desktop_keyboard.js` — no links to the removed files
 
@@ -3665,9 +3665,9 @@ Documentation only.
 - `search-app/requirements-quality.txt` (new) — pinned Ruff, pip-audit, pytest-cov.
 - `CONTRIBUTING.md`, `.github/pull_request_template.md` (new) — branch model,
   draft pull request workflow, checks, local commands and one-time admin setup.
-- `docs/follow_up_checks.md` (new), `docs/codex_handoff.md` — dated list of open checks
+- `docs/follow_up_checks.md` (new), `docs/handoff.md` — dated list of open checks
   (real search after the update, devices, SonarQube Cloud, branch protection) and a
-  pointer to it at the top of the Codex handoff.
+  pointer to it at the top of the handoff.
 - `docs/merge_v2_readiness.md` — the hosted CI gate names the new check.
 - Tests: three small lint fixes in `test_collection_recovery.py`,
   `test_permanent_participants.py`, `test_research_dashboard.py`.
@@ -3885,7 +3885,7 @@ physical iPad or in Safari.
   the implemented workflows, replacement of standalone Selenium suites, and
   required execution of every browser regression module.
 - `docs/dashboard_review_2026-10-22.md`, `docs/merge_review_2026-10-23.md`,
-  `docs/research_dashboard.md`, `docs/codex_handoff.md` — implementation evidence,
+  `docs/research_dashboard.md`, `docs/handoff.md` — implementation evidence,
   merge gates and current handoff.
 
 **What changed for researchers**
@@ -3931,7 +3931,7 @@ See the merge review and PR #20 for full-suite and exact-candidate CI evidence.
 - Student/backend hardening, editor recovery fixes, pinned browser-test dependency
   and required CI are included in this same checkpoint; the entries below describe
   their behavior and validation in detail.
-- `docs/merge_v2_readiness.md` (new), `docs/codex_handoff.md`,
+- `docs/merge_v2_readiness.md` (new), `docs/handoff.md`,
   `docs/dashboard_integration.md`, `docs/research_dashboard.md`, `README.md` — current
   merge/deployment gates, known limitations, V2 extension decisions, schema-version
   distinction and the local synthetic demo inventory.
@@ -4035,7 +4035,7 @@ Not checked on a real iPad.
 - `.github/workflows/collection.yml`, `search-app/requirements-browser-test.txt` —
   separate required Chromium job with pinned Playwright and matching browser.
 - `docs/research_dashboard.md`, `docs/dashboard_integration.md`,
-  `docs/codex_handoff.md` — required verification command and updated handoff.
+  `docs/handoff.md` — required verification command and updated handoff.
 
 **What changed for researchers and participants**
 Discard returns to saved questions only when the server confirms the recovery copy
