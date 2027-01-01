@@ -27,6 +27,8 @@
               placeholder="Cerca..."
               aria-label="Cerca"
               autocomplete="off"
+              required
+              pattern=".*\S.*"
               list="query-suggestions">
           <button type="button"
                   id="clear-search-btn"
@@ -37,7 +39,7 @@
         <ul id="query-suggestions" class="hidden" role="listbox"></ul>
         <button type="submit" name="submit-box" id="submit-box" class="app-btn app-btn-primary">Cerca</button>
       </form>
-      <p class="search-error-message" {% if not search_error %}hidden{% endif %}>
+      <p class="search-error-message" role="status" {% if not search_error %}hidden{% endif %}>
         {{ search_error or "Inserisci una domanda prima di cercare." }}
       </p>
     </div>

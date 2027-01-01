@@ -65,6 +65,76 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2027-01-01 — Log the results of every search once, and only real searches
+
+**Commit:** pending · **Type:** fix · **Area:** logging, search-bar, autocomplete, serp, back-navigation, tests
+
+**Files**
+- `logger/search-app/static/logger.js` — the history now holds only the results pages already logged; `forgetResults()` clears the pages of a query when it is searched again. It replaces `addVisitFrom()`, `checkHistory()` and `removeHistory()`
+- `logger/search-app/templates/home.html`, `search.html` — the search box is a required field
+- `logger/search-app/templates/layout.html` — the message for an empty search; a space after a word keeps the suggestions on screen; jQuery, Popper and Bootstrap's script removed; the logger reloaded (`results-once-1`)
+- `logger/search-app/templates/first_answer.html`, `recap.html` — the logger reloaded
+- `logger/search-app/tests/test_search_logging_browser.py` — new
+- `logger/docs/manual_logging_walkthrough.md`
+
+**What changed for the participant**
+Tapping "Cerca" with an empty search box shows "Inserisci una domanda prima di cercare." where the child is. Before,
+it opened the search page, so a child on a results page lost the results. Nothing else is visible.
+
+**How it works**
+- *Same words again.* Searching A, then B, then A again was taken for a return to A, so the second A had no
+  `searchResultGenerated`. Now each submitted search logs its results, page by page, and so does a tap on
+  "Forse cercavi". "Indietro" and a reload show a page again without logging it again.
+- *Empty search.* The browser does not submit a required field that is empty or only spaces, so there is no
+  `querySubmitted`, and the live map does not see a search waiting for results.
+- *Suggestions.* "api" and "api " are the same words, but each asked for suggestions and logged
+  `autocompleteSuggestionsShown`. Now the second one does nothing while the list is open. A list that was closed and
+  opens again is still logged again.
+- *Early taps.* `logger.js` waited for three scripts from other servers that no page used. A tap on a result during
+  that wait opened the page without a `clickedResult`.
+
+**If something looks wrong after this, check**
+- Fewer searches or suggestions than in the November and December 2026 logs → expected. Those logs count empty
+  searches and repeated suggestions. Leave out `querySubmitted` with an empty `query` before comparing.
+- A results page with no `searchResultGenerated` → `browserHistory` in the browser's storage: the page must not be there
+  before the search.
+- A button or window that stopped working → it relied on jQuery or Bootstrap's script. None was found.
+
+**Left alone**
+Bootstrap's style sheet, still loaded from its own server. `searchNoResults`, still logged each time its page is shown.
+A second search sent before the first results appear has no results in the log, because the child saw none. Logs already
+saved are not changed.
+
+**Verified**
+In Chromium, with made-up data. Each new test fails on the version before this change. Not tested on an iPad.
+
+## 2026-12-25 — Log a repeated tap once, and a results page once
+
+**Commit:** pending · **Type:** fix · **Area:** logging, serp, pagination, back-navigation, tests
+
+**Files**
+- `logger/search-app/static/logger.js` — `isRepeatedTap()` on results, page links, the app's back buttons, the logo and "Forse cercavi"; `addVisitFrom()` keeps one opened page per results page; no event for greyed-out page links; cursor events from a mouse only
+- `logger/search-app/templates/layout.html`, `first_answer.html`, `recap.html` — the logger reloaded (`one-tap-1`)
+- `logger/search-app/tools/check_logs.py` — lists probable repeated taps, results pages logged again and greyed-out page links in existing logs; it never changes a log
+- `logger/search-app/tests/test_repeated_taps_browser.py`, `test_check_logs_repeats.py` — new
+- `logger/docs/manual_logging_walkthrough.md` — the rules above
+
+**What changed for the participant**
+No visible change. A second tap on the same link while its page loads no longer restarts the load.
+
+**How it works**
+The first tap on a link is logged and followed. The same destination tapped again within 4 seconds does nothing; another destination is a new choice. The link works again after 4 seconds or when the page is shown again. Before, a second tap on a result also added a second page to the logger's history, so the return to the results looked like a new results page and every `searchResultGenerated` was logged again. The history now keeps only the last page opened from a results page.
+
+**If something looks wrong after this, check**
+- Fewer `clickedResult`, `searchResultGenerated`, `pageNavigationClicked`, `customBackButtonClicked` or cursor events than in the December logs → expected for repeated taps and tablets; run `tools/check_logs.py` on the older logs before comparing. The dashboard's opened results and average rank count `clickedResult`, so older runs can read higher.
+- A link that seems dead for a moment → `REPEATED_TAP_MS` in `logger.js`.
+
+**Left alone**
+Full screen itself: leaving or entering it duplicated no search, click or answer, and it still leaves no event in the logs. The server, the uploads, the dashboard's counts, logs already collected, and the hover events of suggestions.
+
+**Verified**
+16 of the 18 new browser cases (mouse, touch, touch in full screen) fail on the previous code and all pass now. Not tested on a physical iPad.
+
 ## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
 
 **Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests
