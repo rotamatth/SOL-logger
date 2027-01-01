@@ -65,6 +65,32 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2027-01-01 — Optional: leave out search results that do not fit the question
+
+**Commit:** pending · **Type:** feature · **Area:** serp, logging, infra
+
+**Files**
+- `logger/search-app/result_mix.py` — the mode `ranked`: the lowest scores shown, and what fills a short page
+- `logger/search-app/search_backend.py` — `vertex_scores()` asks Google's ranking service; used only with `ranked`
+- `logger/docker-compose.yml`, `logger/docs/production_readiness.md`, `logger/docs/manual_logging_walkthrough.md` — the new value and the logged score
+- `logger/search-app/tests/test_result_ranking.py` (new) — the rules, the failures and the privacy of the server log
+
+**What changed for the participant**
+No visible change unless `SEARCH_RESULT_MIX=ranked`. With it, the results are those of `balanced` without the pages that fit the question poorly.
+
+**How it works**
+After the two lists are joined, the ranking service scores each title and snippet against the question as the child wrote it. Pages chosen by hand need 0.05 and pages of a limited site need 0.3, because the service sometimes scores a good page very low. Fewer than 5 pages left: the best of those left out fill the page up to 5.
+
+**If something looks wrong after this, check**
+- "[Vertex Ranking ERROR]" in the server log → that search was only balanced, and its results are logged with the mode `balanced`.
+- A good page is missing → its score in a log of the same question, and `CHOSEN_MIN_SCORE`.
+
+**Left alone**
+The order of the results, which still follows the engine and not the score; everything when the setting is `off` or `balanced`.
+
+**Verified**
+Server tests with a synthetic service. The rules were also run on scores saved from the real service for 24 searches. Not yet tried in the running app against the real service.
+
 ## 2027-01-01 — Optional: stop one source from filling the search results
 
 **Commit:** pending · **Type:** feature · **Area:** serp, logging, autocomplete, infra

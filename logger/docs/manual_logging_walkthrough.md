@@ -40,7 +40,8 @@ the saved log therefore grows while the task is still open.
 
 - `searchResultGenerated`: emitted once for each result rendered on a normal SERP. When `SEARCH_RESULT_MIX` is on,
   its `resultMix` holds the mode, the shortened query, and the result's place in the answer to each wording
-  (`originalPlace`, `shortPlace`; null when that wording did not return it). Without `resultMix`, the engine's own
+  (`originalPlace`, `shortPlace`; null when that wording did not return it), and with `ranked` the page's `score`. The mode says
+  `balanced` on a search for which the ranking service did not answer. Without `resultMix`, the engine's own
   order was shown.
 - `searchNoResults`: emitted when the no-results state is rendered.
 - `generatedDidYouMean`: emitted when a corrected-query suggestion appears.

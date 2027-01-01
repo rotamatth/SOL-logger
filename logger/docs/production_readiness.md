@@ -162,6 +162,10 @@ SEARCH_LIMITED_SITES=focusjunior.it
 - Each site in `SEARCH_LIMITED_SITES` (separated by commas) shows at most 2 pages, or more only to reach 5 results. List
   the sites whose whole domain is in the engines. Any other site has at most 3 pages while other sites still have some.
 - If the second search fails or is late, the first one is used alone.
+- `SEARCH_RESULT_MIX=ranked` does the same, and also leaves out pages that Google's ranking service scores as a poor fit
+  for the question. It sends the child's question and the results' titles and snippets to that service, always at the
+  location `global`, and costs one ranking request per search. If the service does not answer, the results are only
+  balanced.
 
 It changes what children find, so switch it only between rounds of data collection, for all classes together. A value
 the app does not know stops it from starting. To go back, set `SEARCH_RESULT_MIX=off` and recreate the container.

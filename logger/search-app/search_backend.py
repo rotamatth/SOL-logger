@@ -54,7 +54,9 @@ and without it the practice question is skipped rather than searching elsewhere.
 
 import os
 import json
+import html
 import logging
+import re
 import threading
 from functools import cache
 
@@ -191,6 +193,11 @@ def get_completion_client(location):
     return discoveryengine.CompletionServiceClient(client_options=client_options)
 
 
+@cache
+def get_rank_client():
+    return discoveryengine.RankServiceClient()
+
+
 # ---------------------------------------------------------------------------
 # Vertex AI backend
 # ---------------------------------------------------------------------------
@@ -295,6 +302,31 @@ def vertex_search(query, page, rpp, config):
         })
 
     return corrected_query, results, total, query_correction_source
+
+
+RANKING_TIMEOUT_SECONDS = 1.5
+# A fixed version: Google's default moves to newer models, which could change the scores in the middle of a study.
+RANKING_MODEL = "semantic-ranker-default-005"
+
+
+def vertex_scores(query, results, config):
+    """How well each result fits the query, 0 to 1, in the order of `results`; None when the service does not answer.
+
+    Google offers this service only at the location "global". It reads the title and the snippet, not the page."""
+    records = [discoveryengine.RankingRecord(id=str(number), title=result["title"],
+                                             content=html.unescape(re.sub(r"<[^>]+>", "", result["snippet"])))
+               for number, result in enumerate(results)]
+    try:
+        answer = get_rank_client().rank(discoveryengine.RankRequest(
+            ranking_config=f"projects/{config[0]}/locations/global/rankingConfigs/default_ranking_config",
+            model=RANKING_MODEL, query=query, records=records, ignore_record_details_in_response=True),
+            retry=None, timeout=RANKING_TIMEOUT_SECONDS)
+        scores = {int(record.id): record.score for record in answer.records}
+        return [scores[number] for number in range(len(results))]
+    except Exception as error:
+        # Provider messages can include the participant's query or credentials.
+        logger.error("[Vertex Ranking ERROR] %s", type(error).__name__)
+        return None
 
 
 def vertex_autocomplete(query, config, max_suggestions=5):
@@ -449,7 +481,10 @@ def mixed_search(query, page, rpp, config):
     if second:
         second.join(SHORT_SEARCH_EXTRA_SECONDS)
     found = short_results[0] if short_results else []
-    mixed = result_mix.balance(result_mix.join(results, found, short_query))
+    joined = result_mix.join(results, found, short_query)
+    scores = vertex_scores(query, joined, config) if result_mix.MODE == "ranked" and joined else None
+    # Without scores the results are only balanced, and the logs say so.
+    mixed = result_mix.balance(joined) if scores is None else result_mix.rank(result_mix.add_scores(joined, scores))
     return corrected_query, mixed, len(mixed), correction_source
 
 

@@ -6,6 +6,8 @@ Off unless SEARCH_RESULT_MIX is set. Without it the engine's own list is shown u
                The two lists are joined. A site listed in full in the engines (SEARCH_LIMITED_SITES)
                keeps its first 2 pages, and the other sites take turns, with at most 3 pages each
                while other sites still have some.
+    ranked     As balanced, but first Google's ranking service scores how well each page fits the child's
+               question, from 0 to 1, and pages with a low score are left out.
 
 Why: a site listed in full has hundreds of pages, and the engine pads a short list with the ones that
 do not match. The other sources are single pages chosen by hand, which long questions often miss.
@@ -15,11 +17,15 @@ import os
 import re
 from urllib.parse import urlsplit
 
-MODES = ("off", "balanced")
+MODES = ("off", "balanced", "ranked")
 LIMITED_PAGES = 2     # pages kept from a site that is listed in full
 SITE_PAGES = 3        # pages of any other site, while another site still has one
 EXTRA_PAGE_COST = 4   # places that each further page of the same site loses
-ENOUGH_RESULTS = 5    # below this, more pages of the limited sites are let in
+ENOUGH_RESULTS = 5    # below this, pages that were held back are let in
+# Lowest scores shown (ranked). Measured on 24 searches: pages chosen by hand are nearly always about the topic, and
+# the service sometimes scores a good one very low, so they only need a little. Those of a limited site need more.
+CHOSEN_MIN_SCORE = 0.05
+LIMITED_MIN_SCORE = 0.3
 
 # Words that say nothing about the topic of an Italian question.
 EMPTY_WORDS = frozenset("""a ad al allo alla ai agli alle all da dal dallo dalla dai dagli dalle dall di del dello della
@@ -97,6 +103,30 @@ def take_turns(results, limited):
         order.append(best[1])
         shown[site(best[1]["link"])] += 1
     return order
+
+
+def add_scores(results, scores):
+    """Keep each page's score with it, for the study logs. `scores` follows the order of `results`."""
+    for result, score in zip(results, scores, strict=True):
+        result["mix"].update(mode="ranked", score=round(score, 3))
+    return results
+
+
+def rank(results, limited=None):
+    """As balance, without the pages that score too low. A short page is filled with the best of those left out."""
+    limited = LIMITED_SITES if limited is None else limited
+    count, kept = collections.Counter(), []
+    for result in results:
+        name = site(result["link"])
+        if result["mix"]["score"] < (LIMITED_MIN_SCORE if name in limited else CHOSEN_MIN_SCORE):
+            continue
+        count[name] += 1
+        if name not in limited or count[name] <= LIMITED_PAGES:
+            kept.append(result)
+    mixed = take_turns(kept, limited)
+    shown = {id(result) for result in mixed}
+    left_out = sorted((result for result in results if id(result) not in shown), key=lambda result: -result["mix"]["score"])
+    return mixed + left_out[:max(0, ENOUGH_RESULTS - len(mixed))]
 
 
 def balance(results, limited=None):
