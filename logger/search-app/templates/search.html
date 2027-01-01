@@ -85,6 +85,7 @@
            query="{{ query }}"
            data-raw-query="{{ raw_query if raw_query is defined else query }}"
            data-sanitized-query="{{ query }}"
+           {% if s.mix %}data-mix="{{ s.mix|tojson|forceescape }}"{% endif %}
            page="{{ page }}">
     <div class="media-body">
 

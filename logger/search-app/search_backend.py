@@ -55,6 +55,7 @@ and without it the practice question is skipped rather than searching elsewhere.
 import os
 import json
 import logging
+import threading
 from functools import cache
 
 import requests
@@ -62,6 +63,8 @@ from spellchecker import SpellChecker
 
 from google.cloud import discoveryengine_v1 as discoveryengine
 from google.api_core.client_options import ClientOptions
+
+import result_mix
 
 logger = logging.getLogger(__name__)
 
@@ -318,7 +321,9 @@ def vertex_autocomplete(query, config, max_suggestions=5):
             include_tail_suggestions=True,
         )
         response = client.complete_query(request, retry=None, timeout=VERTEX_AUTOCOMPLETE_TIMEOUT_SECONDS)
-        return [s.suggestion for s in response.query_suggestions if s.suggestion.strip()][:max_suggestions]
+        # Suggestions are learned from past searches, tests with search operators included: never offer those to a child.
+        return [s.suggestion for s in response.query_suggestions
+                if s.suggestion.strip() and "site:" not in s.suggestion.lower()][:max_suggestions]
     except Exception as error:
         # SDK failures can include the participant's query or credentials.
         logger.error("[Vertex Autocomplete ERROR] %s", type(error).__name__)
@@ -421,9 +426,37 @@ def theme_engine_ready(theme):
     return SEARCH_BACKEND != "vertex" or not _theme_configs or theme in _theme_configs
 
 
+# The child's own search already has its answer by then: wait this much longer for the shortened one.
+SHORT_SEARCH_EXTRA_SECONDS = 1.5
+
+
+def mixed_search(query, page, rpp, config):
+    """The child's search and its shortened form, joined (see result_mix). The second one can only add results:
+    when it fails or is late, the first one is used alone."""
+    short_query = result_mix.shorten(query)
+    short_results = []
+
+    def search_short():
+        try:
+            short_results.append(vertex_search(short_query, page, rpp, config)[1])
+        except Exception:  # Already logged by vertex_search, without the participant's text.
+            logger.warning("[Vertex Search WARN] The shortened search failed; using the child's own search alone")
+
+    second = threading.Thread(target=search_short, daemon=True) if short_query else None
+    if second:
+        second.start()
+    corrected_query, results, _total, correction_source = vertex_search(query, page, rpp, config)
+    if second:
+        second.join(SHORT_SEARCH_EXTRA_SECONDS)
+    found = short_results[0] if short_results else []
+    mixed = result_mix.balance(result_mix.join(results, found, short_query))
+    return corrected_query, mixed, len(mixed), correction_source
+
+
 def search(query, page, rpp, theme=None):
     if SEARCH_BACKEND == "vertex":
-        return vertex_search(query, page, rpp, vertex_config_for(theme))
+        find = vertex_search if result_mix.MODE == "off" else mixed_search
+        return find(query, page, rpp, vertex_config_for(theme))
     return pyterrier_search(query, page, rpp)
 
 

@@ -149,6 +149,24 @@ on the engines' project. After a change, recreate the container and run
 `docker compose exec search_app python tools/check_search_engines.py`, which asks each
 engine one real question and prints no IDs or keys.
 
+## Mixing the search results
+
+Off by default: children see the engine's own list. To stop one source from filling the page, add to `logger/.env`:
+
+```
+SEARCH_RESULT_MIX=balanced
+SEARCH_LIMITED_SITES=focusjunior.it
+```
+
+- A question is searched twice, as the child wrote it and with only its important words, so it costs two searches.
+- Each site in `SEARCH_LIMITED_SITES` (separated by commas) shows at most 2 pages, or more only to reach 5 results. List
+  the sites whose whole domain is in the engines. Any other site has at most 3 pages while other sites still have some.
+- If the second search fails or is late, the first one is used alone.
+
+It changes what children find, so switch it only between rounds of data collection, for all classes together. A value
+the app does not know stops it from starting. To go back, set `SEARCH_RESULT_MIX=off` and recreate the container.
+Each logged result then carries `resultMix` (see `manual_logging_walkthrough.md`).
+
 ## Verified backup and restoration
 
 Run from `logger/` on the server. Choose a new backup filename each time:

@@ -558,6 +558,8 @@ function getResultDetails(rank) {
         url: resultUrl,
         navigationUrl,
         windowLocation: getSearchAppLocation(query, page),
+        // Only when the results are mixed (SEARCH_RESULT_MIX): where each wording had put this page.
+        mix: result.dataset.mix ? JSON.parse(result.dataset.mix) : undefined,
     };
 }
 
@@ -740,6 +742,7 @@ function logSERP() {
                     page: details.page,
                     url: details.url,
                     windowLocation: details.windowLocation,
+                    resultMix: details.mix,
                     // history: studyLogger.getHistory(),
                 });
             });

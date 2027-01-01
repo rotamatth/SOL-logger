@@ -38,7 +38,10 @@ the saved log therefore grows while the task is still open.
 
 ### SERP and result interaction
 
-- `searchResultGenerated`: emitted once for each result rendered on a normal SERP.
+- `searchResultGenerated`: emitted once for each result rendered on a normal SERP. When `SEARCH_RESULT_MIX` is on,
+  its `resultMix` holds the mode, the shortened query, and the result's place in the answer to each wording
+  (`originalPlace`, `shortPlace`; null when that wording did not return it). Without `resultMix`, the engine's own
+  order was shown.
 - `searchNoResults`: emitted when the no-results state is rendered.
 - `generatedDidYouMean`: emitted when a corrected-query suggestion appears.
 - `hoverOverDidYouMean`: emitted when the user hovers over the corrected-query suggestion.

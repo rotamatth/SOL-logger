@@ -65,6 +65,35 @@ Two rules that make this worth keeping:
 
 # Entries
 
+## 2027-01-01 — Optional: stop one source from filling the search results
+
+**Commit:** pending · **Type:** feature · **Area:** serp, logging, autocomplete, infra
+
+**Files**
+- `logger/search-app/result_mix.py` (new) — shortens a question, joins two result lists, limits and balances the sources
+- `logger/search-app/search_backend.py` — `mixed_search()`, used only when `SEARCH_RESULT_MIX` is on; suggestions containing `site:` are left out
+- `logger/search-app/templates/search.html`, `static/logger.js` — `resultMix` in `searchResultGenerated`; `logger.js` reloaded (`result-mix-1`)
+- `logger/docker-compose.yml`, `logger/search-app/Dockerfile` — the two settings and the new file
+- `logger/docs/production_readiness.md`, `logger/docs/manual_logging_walkthrough.md` — how to switch it on, and the new log field
+- `logger/search-app/tests/test_result_mix.py` (new), `test_student_navigation_browser.py` — the rules, the failures and the log field
+
+**What changed for the participant**
+No visible change while `SEARCH_RESULT_MIX` is off, which is the default. With `balanced`, questions find more of the chosen pages, a site listed in full shows at most 2, and the list can have fewer than 10 results.
+
+**How it works**
+A site listed in full has hundreds of pages, and the engine pads short lists with the ones that do not match. Long questions also miss many of the pages chosen by hand. So a question is searched a second time with only its important words, the two lists are joined by turns, and `balance()` decides what is shown.
+
+**If something looks wrong after this, check**
+- The app does not start → the value of `SEARCH_RESULT_MIX`.
+- Fewer results than before → expected with `balanced`; set it to `off` to compare.
+- "The shortened search failed" in the server log → the child saw the results of their own words alone.
+
+**Left alone**
+The query the child typed, the spelling suggestion, the order when the setting is off, the PyTerrier backend.
+
+**Verified**
+Server tests with a synthetic engine and one Chromium test. The rules were also run on lists saved from the real engines for 24 searches. Not yet tried in the running app against the real engines.
+
 ## 2026-11-30 — Keep final answer actions above the landscape tablet keyboard
 
 **Commit:** pending · **Type:** fix · **Area:** final answer, styling, tests

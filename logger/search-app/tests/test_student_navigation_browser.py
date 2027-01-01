@@ -21,6 +21,9 @@ APP_ROOT = Path(__file__).resolve().parents[1]
 CHILD_ROUTES = {"search": "search_page", "result": "result", "webpage": "webpage",
                 "autocomplete": "autocomplete", "iframe_check": "iframe_check", "end": "end_task"}
 
+# What result_mix adds to a result, with text that must survive the HTML attribute.
+MIX = {"mode": "balanced", "originalPlace": None, "shortPlace": 4, "shortQuery": "l'\"orecchio\" <b>"}
+
 
 @pytest.fixture
 def student_browser():
@@ -46,7 +49,8 @@ def student_browser():
                     raw_query=query, page=1, total_pages=1,
                     search_results=[{"docid": "synthetic-document", "title": "Synthetic result",
                                      "snippet": "A synthetic snippet with enough text to hover.",
-                                     "link": "https://synthetic.invalid/article", "displayed_link": "synthetic.invalid"}])
+                                     "link": "https://synthetic.invalid/article", "displayed_link": "synthetic.invalid",
+                                     **({"mix": MIX} if request.values.get("mix") else {})}])
 
     @app.get("/webpage")
     def webpage():
@@ -208,3 +212,11 @@ def test_repeated_persisted_restores_do_not_duplicate_results_or_listeners(stude
     page.wait_for_load_state("load")
     assert len(events(page, "searchResultGenerated")) == result_count + 1
     assert events(page, "searchResultGenerated")[-1]["query"] == "Different synthetic query"
+
+
+def test_result_log_says_where_each_wording_had_put_a_mixed_result(student_browser):
+    page = student_browser
+    assert "resultMix" not in events(page, "searchResultGenerated")[-1]
+    page.goto(page.url.split("/result")[0] + "/result?query=Another&mix=1")
+    assert until(page, lambda: events(page, "searchResultGenerated")[-1]["query"] == "Another")
+    assert events(page, "searchResultGenerated")[-1]["resultMix"] == MIX
